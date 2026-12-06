@@ -1,6 +1,10 @@
 package boolgasoft.driss.ui.settings
 
 import boolgasoft.driss.ui.activity.LicensesActivity
+import boolgasoft.driss.update.AppUpdateCheck
+import boolgasoft.driss.update.actOnUpdate
+import boolgasoft.driss.update.openReleasePage
+import boolgasoft.driss.update.updateText
 import android.content.Intent
 import android.content.SharedPreferences
 import androidx.appcompat.app.AppCompatDelegate
@@ -92,6 +96,14 @@ fun SettingsScreen(preferences: SharedPreferences) {
             App.VERSION.toString(), App.VERSION.protocolMax.toString(),
             App.VERSION.protocolMin.toString(), App.VERSION.protocolMax.toString()))
         val lContext = LocalContext.current
+        // a newer version, even when its banner was closed
+        val lAdvice = AppUpdateCheck.advice(App.connectionNames())
+        val lActivity = LocalActivity.current
+        updateText(lContext, lAdvice)?.let { lText ->
+            SettingRow(stringResource(R.string.text_update), lText, onClick = {
+                lActivity?.actOnUpdate(lAdvice) ?: lContext.openReleasePage(lAdvice)
+            })
+        }
         SettingRow(stringResource(R.string.text_open_source_licenses),
             stringResource(R.string.text_open_source_licenses_summary), onClick = {
                 lContext.startActivity(Intent(lContext, LicensesActivity::class.java))

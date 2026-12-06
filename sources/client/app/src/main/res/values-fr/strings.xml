@@ -86,4 +86,15 @@
     <string name="text_keyboard_height_summary" formatted="false">En % de la hauteur de l\'écran</string>
     <string name="text_keyboard_long_press_summary">En ms : avant qu\'une touche montre ses variantes</string>
     <string name="text_new_computer">Nouvel ordinateur</string>
+    <string name="text_update_check">Rechercher les mises à jour</string>
+    <string name="text_update_check_summary">À chaque lancement, demande à GitHub si une nouvelle version de DRISS est sortie. GitHub voit l\'adresse internet de cet appareil.</string>
+    <string name="text_update">Mise à jour</string>
+    <string name="text_update_available">DRISS %1$s est disponible.</string>
+    <string name="text_update_servers_first">DRISS %1$s est disponible. Mettez d\'abord à jour le serveur sur : %2$s. Sans quoi, cette application ne pourrait plus s\'y connecter.</string>
+    <string name="text_view">Voir</string>
+    <string name="text_install">Installer</string>
+    <string name="text_update_downloading">Téléchargement de DRISS %1$s…</string>
+    <string name="text_update_allow_install">Autorisez DRISS à installer des applications, puis touchez à nouveau Installer.</string>
+    <string name="text_update_failed">La mise à jour a échoué : %1$s</string>
+    <string name="text_update_installing">Installation de DRISS %1$s… L\'application va se fermer : rouvrez-la ensuite.</string>
 </resources>

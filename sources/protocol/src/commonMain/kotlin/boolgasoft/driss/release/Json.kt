@@ -1,10 +1,11 @@
-package boolgasoft.driss.update
+package boolgasoft.driss.release
 
 /**
- * A small JSON reader, for the answers of GitHub's API: objects as maps, arrays as lists,
- * strings, numbers as Double, booleans and null. Enough for a release, without a library.
+ * A small JSON reader, for what GitHub says of a release (its API, versions.json): objects as
+ * maps, arrays as lists, strings, numbers as Double, booleans and null. Enough for a release,
+ * without a library; shared by the client and the server.
  */
-internal class Json private constructor(private val mText: String) {
+class Json private constructor(private val mText: String) {
 
     private var mPos = 0
 

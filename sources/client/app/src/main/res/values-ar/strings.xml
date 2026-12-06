@@ -87,4 +87,15 @@
     <string name="text_keyboard_height_summary" formatted="false">نسبة مئوية من ارتفاع الشاشة</string>
     <string name="text_keyboard_long_press_summary">بالمللي ثانية: قبل أن يعرض المفتاح بدائله</string>
     <string name="text_new_computer">حاسوب جديد</string>
+    <string name="text_update_check">البحث عن التحديثات</string>
+    <string name="text_update_check_summary">عند كل تشغيل، يسأل GitHub عن صدور إصدار جديد من DRISS. يرى GitHub عنوان الإنترنت لهذا الجهاز.</string>
+    <string name="text_update">تحديث</string>
+    <string name="text_update_available">DRISS %1$s متاح.</string>
+    <string name="text_update_servers_first">DRISS %1$s متاح. حدّث الخادم أولًا على: %2$s. وإلا فلن يتمكن هذا التطبيق من الاتصال به.</string>
+    <string name="text_view">عرض</string>
+    <string name="text_install">تثبيت</string>
+    <string name="text_update_downloading">جارٍ تنزيل DRISS %1$s…</string>
+    <string name="text_update_allow_install">اسمح لـ DRISS بتثبيت التطبيقات، ثم اضغط «تثبيت» مرة أخرى.</string>
+    <string name="text_update_failed">فشل التحديث: %1$s</string>
+    <string name="text_update_installing">جارٍ تثبيت DRISS %1$s… سيُغلق التطبيق: افتحه من جديد بعد ذلك.</string>
 </resources>

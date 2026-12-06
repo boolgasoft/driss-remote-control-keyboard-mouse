@@ -94,10 +94,13 @@ object DrissSettings {
     val TOUCHPAD_VIBRATION = Flag("feedback_vibration", true, R.string.text_touchpad_vibration, null)
     val SHOW_WHEN_LOCKED = Flag("show_when_locked", false, R.string.text_show_when_locked,
         R.string.text_show_when_locked_summary)
+    /** A newer version asked to GitHub at each start (AppUpdateCheck). */
+    val UPDATE_CHECK = Flag("update_check", true, R.string.text_update_check,
+        R.string.text_update_check_summary)
     val DEBUG = Flag("debug_enabled", false, R.string.text_debug, null)
 
     /** The "Options" section, in order. */
-    val OPTIONS = listOf(SHOW_WHEN_LOCKED, DEBUG)
+    val OPTIONS = listOf(SHOW_WHEN_LOCKED, UPDATE_CHECK, DEBUG)
 
     /** The keyboard's settings, as the preferences hold them. */
     @JvmStatic

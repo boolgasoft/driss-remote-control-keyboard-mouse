@@ -97,4 +97,15 @@
     <string name="text_keyboard_long_press_summary">In ms: before a key shows its variants</string>
     <string name="text_new_computer">New computer</string>
     <string name="text_hint_host" translatable="false">192.168.x.x</string>
+    <string name="text_update_check">Check for updates</string>
+    <string name="text_update_check_summary">At each start, asks GitHub whether a new version of DRISS is out. GitHub sees this device\'s internet address.</string>
+    <string name="text_update">Update</string>
+    <string name="text_update_available">DRISS %1$s is available.</string>
+    <string name="text_update_servers_first">DRISS %1$s is available. First update the server on: %2$s. Otherwise, this app could no longer connect to it.</string>
+    <string name="text_view">View</string>
+    <string name="text_install">Install</string>
+    <string name="text_update_downloading">Downloading DRISS %1$s…</string>
+    <string name="text_update_allow_install">Allow DRISS to install apps, then tap Install again.</string>
+    <string name="text_update_failed">The update failed: %1$s</string>
+    <string name="text_update_installing">Installing DRISS %1$s… The app will close: open it again afterwards.</string>
 </resources>

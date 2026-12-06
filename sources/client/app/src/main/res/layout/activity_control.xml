@@ -102,6 +102,46 @@
 				android:text="@string/text_close_symbol" />
 		</LinearLayout>
 
+		<!-- A newer version of DRISS (AppUpdateCheck): its page, or the servers to update
+			first. Install (or View) then the close cross, as the layout banner. -->
+		<LinearLayout
+			android:id="@+id/updateBanner"
+			tools:ignore="ButtonOrder"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginStart="@dimen/driss_gap"
+			android:layout_marginEnd="@dimen/driss_gap"
+			android:layout_marginTop="@dimen/driss_gap"
+			android:background="?attr/drissBanner"
+			android:gravity="center_vertical"
+			android:orientation="horizontal"
+			android:padding="6dp"
+			android:visibility="gone">
+
+			<TextView
+				android:id="@+id/updateBannerText"
+				android:layout_width="0dp"
+				android:layout_height="wrap_content"
+				android:layout_weight="1"
+				android:textColor="?attr/drissBannerContent" />
+
+			<Button
+				android:id="@+id/updateBannerAction"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:minHeight="0dp"
+				android:text="@string/text_view" />
+
+			<Button
+				android:id="@+id/updateBannerClose"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:minWidth="0dp"
+				android:minHeight="0dp"
+				android:contentDescription="@string/text_close"
+				android:text="@string/text_close_symbol" />
+		</LinearLayout>
+
 		<!-- Android 17 and later, local network access refused: no connection without it, so
 			no close button. -->
 		<LinearLayout

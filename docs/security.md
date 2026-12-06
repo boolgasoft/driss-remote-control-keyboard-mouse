@@ -40,10 +40,10 @@ terminal where you ran `sudo` included. It cannot read what you type. To take it
 
 ## Updates
 
-Once a day, the server asks GitHub whether a new release is out (one request to this
-repository's releases, which carries nothing about you; GitHub sees the computer's internet
-address, as for any visit). Untick **Check for updates**
-in its window to stop it.
+The app, at each start, and the server, once a day, ask GitHub whether a new release is out:
+one request to this repository's releases, which carries nothing about you. GitHub sees the
+phone's or the computer's internet address, as for any visit. Untick **Check for updates** in
+the app's settings (Options) or in the server's window to stop it.
 
 On Windows, **Install** downloads the new installer and installs it as administrator, without a
 confirmation: through the task *DRISS update*, which only installs an installer **signed by

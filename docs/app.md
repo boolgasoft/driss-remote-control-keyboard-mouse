@@ -16,7 +16,27 @@ server**, and open it on the phone.
 - Google Play Protect may warn about an app it does not know: *More details > Install anyway*.
 
 To update, install the new APK over the old one: the remote computers and the settings are
-kept. To be told when a new release is out, add `https://github.com/boolgasoft/driss-remote-control-keyboard-mouse` to
+kept.
+
+**A new version**: at each start, the app asks GitHub whether a new release is out, and says
+so in a banner above the touchpad; **✕** hides it until the next version (Settings > About
+still shows it). **Install** downloads the new APK and hands it to Android:
+
+- the first time, Android asks to allow DRISS to **install unknown apps**: allow it, come
+  back, and tap **Install** again;
+- Android checks that the new APK is signed with the same key as the installed app, and asks
+  whether to update it; Google Play Protect may offer to scan it first, which can take a while
+  on a slow phone (**Install without scanning** skips it);
+- the app then closes: open it again. On Android 12 and later, once DRISS has installed itself,
+  the next updates may go through without Android's question.
+
+**The servers come first** when the new app could no longer talk to one of your computers: the
+banner then names them, and offers only **View** (the release's page). Without a keyboard or a
+mouse on that computer, the phone could not even update its server: update the server first
+(on Windows, its window offers **Install**), and the banner then offers the app. Installed without the banner (another
+way, an earlier download), the app may be too new for a computer: it says so on connecting.
+
+To be told when a new release is out, add `https://github.com/boolgasoft/driss-remote-control-keyboard-mouse` to
 [Obtainium](https://github.com/ImranR98/Obtainium), a free app that follows the releases of
 a GitHub repository and installs their APK. Update the server too: the app and the server
 come from the same release.
@@ -80,9 +100,11 @@ its unit and its default value.
 
 **Options**: **On the lock screen**: if DRISS is open when the screen locks, it comes back on
 wake without unlocking. Handy on a phone kept next to the computer; but anyone holding the
-phone can then drive the computer.
+phone can then drive the computer. **Check for updates**: asks GitHub at each start, see
+[Install it](#install-it); untick it to be told nothing.
 
-**About**: the version, and the open source libraries the app is built on.
+**About**: the version, a new version if there is one, and the open source libraries the app
+is built on.
 
 ## Messages
 

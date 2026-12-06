@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -28,6 +29,7 @@ import boolgasoft.driss.protocol.ICommandReceiver
 import boolgasoft.driss.protocol.KeyboardStatusCommand
 import boolgasoft.driss.protocol.ProgramVersion
 import boolgasoft.driss.ui.settings.DrissSettings
+import boolgasoft.driss.update.AppUpdateCheck
 import java.io.EOFException
 import java.io.IOException
 import java.util.concurrent.LinkedBlockingQueue
@@ -46,6 +48,11 @@ class App : Application() {
         sVibrator = getSystemService(Vibrator::class.java)
 
         sConnPrefList = ConnectPrefList(sPreferences)
+
+        // at each start of the app: is there a newer version? (and the APK of the last update
+        // installed, or given up, no longer needed)
+        java.io.File(cacheDir, "update").deleteRecursively()
+        AppUpdateCheck.checkAsync(updateApi())
 
         // thread safe fifo queue to send commands in correct order
         Thread {
@@ -126,6 +133,16 @@ class App : Application() {
         private val sCommandsToSend = LinkedBlockingQueue<BaseCommand>()
 
         fun getPreferences(): SharedPreferences = sPreferences
+
+        /** Debuggable builds only: the address asked for a newer version, when not GitHub's (trials). */
+        fun updateApi(): String? =
+            if ((sInstance.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0)
+                sPreferences.getString(AppUpdateCheck.PREF_API, null)?.takeIf { it.isNotBlank() }
+            else null
+
+        /** The names of the remote computers of the list, for AppUpdateCheck.advice. */
+        fun connectionNames(): List<String> =
+            (0 until sConnPrefList.getCount()).map { sConnPrefList.get(it).name }
 
         /**
          * Shows the activity over the lock screen when the "show_when_locked" setting is on: if it
@@ -370,6 +387,10 @@ class App : Application() {
             val lServer = command.serverVersion
 
             sServerKeyboard.reset()
+            // its version, for the update notice: also when incompatible, the case it is for
+            if (command.status != AuthenticationCommandResponse.STATUS_BAD_PASSWORD) {
+                sConnPrefList.used?.let { AppUpdateCheck.recordServer(it.name, lServer) }
+            }
             when (command.status) {
                 AuthenticationCommandResponse.STATUS_OK -> {
                     sServerInfo = command

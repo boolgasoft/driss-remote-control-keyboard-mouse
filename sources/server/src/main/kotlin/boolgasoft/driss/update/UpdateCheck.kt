@@ -1,6 +1,7 @@
 package boolgasoft.driss.update
 
 import boolgasoft.driss.App
+import boolgasoft.driss.release.Release as GitHubRelease
 import boolgasoft.driss.tools.Environnment
 import java.net.URI
 import java.net.http.HttpClient
@@ -20,12 +21,14 @@ import java.util.concurrent.TimeUnit
  */
 object UpdateCheck {
 
-    private const val LATEST =
-        "https://api.github.com/repos/boolgasoft/driss-remote-control-keyboard-mouse/releases/latest"
-
     private const val PREF_ENABLED = "updateCheck"
 
-    private val TAG = Regex("""(\d+)\.(\d+)""")
+    /** GitHub's last answer, and its ETag: asked again with If-None-Match, an unchanged
+     * release costs nothing (a 304 does not count among the 60 requests an hour). */
+    @Volatile
+    private var mEtag: String? = null
+    @Volatile
+    private var mLatestJson: String? = null
 
     /** A newer release: its page, and on Windows its installer and the signature of it. */
     class Release(
@@ -96,37 +99,33 @@ object UpdateCheck {
     private fun latest(): Release? {
         // for trials: a release of our own, served on the local network (the installer must
         // still carry our signature: the address changes nothing to what gets installed)
-        val lUrl = System.getenv("DRISS_UPDATE_API")?.takeIf { it.isNotBlank() } ?: LATEST
-        val lRequest = HttpRequest.newBuilder(URI.create(lUrl))
+        val lUrl = System.getenv("DRISS_UPDATE_API")?.takeIf { it.isNotBlank() } ?: GitHubRelease.API_URL
+        val lBuilder = HttpRequest.newBuilder(URI.create(lUrl))
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", "DRISS-server")
             .timeout(Duration.ofSeconds(20))
-            .build()
-        val lResponse = client().send(lRequest, HttpResponse.BodyHandlers.ofString())
-        check(lResponse.statusCode() == 200) { "HTTP ${lResponse.statusCode()}" }
+        val lKnown = mLatestJson
+        mEtag?.takeIf { lKnown != null }?.let { lBuilder.header("If-None-Match", it) }
+        val lResponse = client().send(lBuilder.build(), HttpResponse.BodyHandlers.ofString())
+        val lJson = when (lResponse.statusCode()) {
+            304 -> lKnown!!
+            200 -> lResponse.body().also { lBody ->
+                mLatestJson = lBody
+                mEtag = lResponse.headers().firstValue("ETag").orElse(null)
+            }
+            else -> error("HTTP ${lResponse.statusCode()}")
+        }
 
-        val lJson = Json.parse(lResponse.body()) as? Map<*, *> ?: error("not a release")
-        val lTag = lJson["tag_name"] as? String ?: error("no tag_name")
-        val lMatch = TAG.matchEntire(lTag) ?: return null
-        val lRelease = lMatch.groupValues[1].toInt()
-        val lBuild = lMatch.groupValues[2].toInt()
-        val lMine = App.VERSION
-        if (lRelease < lMine.release || (lRelease == lMine.release && lBuild <= lMine.build)) {
+        val lLatest = GitHubRelease.parse(lJson) ?: return null
+        if (!lLatest.isNewerThan(App.VERSION)) {
             return null
         }
-        val lAssets = (lJson["assets"] as? List<*>).orEmpty().mapNotNull { lAsset ->
-            val lMap = lAsset as? Map<*, *> ?: return@mapNotNull null
-            val lName = lMap["name"] as? String ?: return@mapNotNull null
-            val lUrl = lMap["browser_download_url"] as? String ?: return@mapNotNull null
-            Asset(lName, lUrl, (lMap["size"] as? Double)?.toLong() ?: -1)
-        }
-        val lInstallerName = "DRISS-setup-$lTag-windows-x64.exe"
+        val lInstallerName = "DRISS-setup-${lLatest.tag}-windows-x64.exe"
         return Release(
-            version = lTag,
-            pageUrl = lJson["html_url"] as? String
-                ?: "https://github.com/boolgasoft/driss-remote-control-keyboard-mouse/releases",
-            installer = lAssets.firstOrNull { it.name == lInstallerName },
-            signature = lAssets.firstOrNull { it.name == "$lInstallerName.sig" },
+            version = lLatest.tag,
+            pageUrl = lLatest.pageUrl,
+            installer = lLatest.asset(lInstallerName)?.let { Asset(it.name, it.url, it.size) },
+            signature = lLatest.asset("$lInstallerName.sig")?.let { Asset(it.name, it.url, it.size) },
         )
     }
 

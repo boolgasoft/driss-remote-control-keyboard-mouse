@@ -13,6 +13,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewTreeObserver
+import android.widget.Button
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.ComposeView
@@ -39,6 +40,7 @@ import boolgasoft.driss.protocol.MouseButtonCommand
 import boolgasoft.driss.protocol.MouseMoveCommand
 import boolgasoft.driss.protocol.MouseWheelCommand
 import boolgasoft.driss.protocol.ServerUIVisibilityCommand
+import boolgasoft.driss.release.AppUpdateAdvice
 import boolgasoft.driss.ui.funcboardSkin
 import boolgasoft.driss.ui.event.OnTouchpadEventListener
 import boolgasoft.driss.ui.event.TouchpadEvent
@@ -48,6 +50,11 @@ import boolgasoft.driss.ui.settings.DrissSettings
 import boolgasoft.driss.ui.settings.MyLayoutsWindow
 import boolgasoft.driss.ui.view.LockableButton
 import boolgasoft.driss.ui.view.TouchpadArea
+import boolgasoft.driss.update.AppInstaller
+import boolgasoft.driss.update.AppUpdateCheck
+import boolgasoft.driss.update.actOnUpdate
+import boolgasoft.driss.update.installable
+import boolgasoft.driss.update.updateText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -89,6 +96,13 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
 
     /** Banner shown while the local network is not allowed (Android 17 and later). */
     private lateinit var mNetworkBanner: View
+    /** Banner of a newer version of DRISS, and what it shows. */
+    private lateinit var mUpdateBanner: View
+    private lateinit var mUpdateBannerText: TextView
+    private lateinit var mUpdateBannerAction: Button
+    private var mUpdateAdvice: AppUpdateAdvice = AppUpdateAdvice.None
+    /** AppUpdateCheck's word, on any thread: the banner is redone on the UI thread. */
+    private val mUpdateListener: () -> Unit = { runOnUiThread { updateUpdateBanner() } }
     /** Asked once by itself; after a refusal, only from the banner. */
     private var mLocalNetworkAsked = false
     /** Refused and Android no longer shows the question: the banner opens the settings. */
@@ -135,6 +149,14 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
         }
         mNetworkBanner = findViewById(R.id.networkBanner)
         findViewById<View>(R.id.networkBannerAllow).setOnClickListener { askLocalNetworkAgain() }
+        mUpdateBanner = findViewById(R.id.updateBanner)
+        mUpdateBannerText = findViewById(R.id.updateBannerText)
+        mUpdateBannerAction = findViewById(R.id.updateBannerAction)
+        mUpdateBannerAction.setOnClickListener { actOnUpdate(mUpdateAdvice) }
+        findViewById<View>(R.id.updateBannerClose).setOnClickListener {
+            AppUpdateCheck.dismiss(mUpdateAdvice)
+            mUpdateBanner.visibility = View.GONE
+        }
 
         val lSkin = funcboardSkin()
         findViewById<ComposeView>(R.id.drissKeyboard).setContent {
@@ -350,6 +372,12 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
         if (!lDebuggable || intent == null) {
             return
         }
+        // trials of the update notice: another address than GitHub's, kept ("" back to GitHub)
+        intent.getStringExtra(AppUpdateCheck.PREF_API)?.let { lApi ->
+            App.getPreferences().edit { putString(AppUpdateCheck.PREF_API, lApi) }
+            AppUpdateCheck.forget()
+            AppUpdateCheck.checkAsync(App.updateApi())
+        }
         val lLayout = intent.getStringExtra("layout") ?: return
         loadKeyboard {
             if (applyLayout(lLayout)) {
@@ -413,6 +441,23 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
         }
         // The connection may have changed while away (the app disconnects when hidden).
         refreshServerCharset()
+        AppUpdateCheck.addListener(mUpdateListener)
+        updateUpdateBanner()
+    }
+
+    /** Shows the newer version, if any and not closed: offered, or after some servers. */
+    private fun updateUpdateBanner() {
+        val lAdvice = AppUpdateCheck.advice(App.connectionNames())
+        mUpdateAdvice = lAdvice
+        val lText = updateText(this, lAdvice)
+        if (lText == null || AppUpdateCheck.isDismissed(lAdvice)) {
+            mUpdateBanner.visibility = View.GONE
+            return
+        }
+        mUpdateBannerText.text = lText
+        mUpdateBannerAction.setText(if (installable(lAdvice)) R.string.text_install else R.string.text_view)
+        mUpdateBannerAction.isEnabled = !AppInstaller.isBusy()
+        mUpdateBanner.visibility = View.VISIBLE
     }
 
     /**
@@ -450,6 +495,7 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
         super.onPause()
 
         App.removeCommandReceiver(this)
+        AppUpdateCheck.removeListener(mUpdateListener)
     }
 
     override fun receiveCommand(command: BaseCommand) {
@@ -671,3 +717,4 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
         const val PREF_LAYOUT_AUTO_SWITCH = "layout_auto_switch"
     }
 }
+
