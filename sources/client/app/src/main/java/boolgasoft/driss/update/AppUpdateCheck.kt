@@ -23,6 +23,9 @@ import java.util.concurrent.CopyOnWriteArraySet
  * ([advice]) is worked out from them without the network, with the last version of each
  * server seen: again at each connection, so that a server just updated lifts the
  * "update the server first" at once.
+ *
+ * Nothing is said unless the release was reached at this start: what is kept alone is not
+ * enough, the phone must be able to download the update (no network, the address down).
  */
 object AppUpdateCheck {
 
@@ -37,6 +40,10 @@ object AppUpdateCheck {
     const val PREF_API = "update_api"
 
     private const val TIMEOUT_MS = 20_000
+
+    /** The release answered at this start (200 or 304): the update can be downloaded. */
+    @Volatile
+    private var mReachable = false
 
     /** Told, on any thread, when the advice may have changed. */
     private val mListeners = CopyOnWriteArraySet<() -> Unit>()
@@ -68,18 +75,19 @@ object AppUpdateCheck {
         }
         Thread({
             try {
-                if (check(api ?: Release.API_URL)) {
-                    changed()
-                }
+                check(api ?: Release.API_URL)
+                mReachable = true
+                changed()
             } catch (e: Exception) {
-                // no network, GitHub unreachable or over its limit: asked again at the next start
+                // no network, GitHub unreachable or over its limit: nothing said, asked again
+                // at the next start
                 App.debug(e)
             }
         }, "update check").start()
     }
 
-    /** True when a new answer was kept. */
-    private fun check(api: String): Boolean {
+    /** Asks [api]; a new answer is kept, an unchanged one (304) leaves what is kept. */
+    private fun check(api: String) {
         val lPreferences = preferences()
         // an ETag only means something to the address that gave it
         val lKnown = lPreferences.getString(PREF_LATEST, null)
@@ -91,7 +99,7 @@ object AppUpdateCheck {
         }
         try {
             when (val lCode = lConnection.responseCode) {
-                HttpURLConnection.HTTP_NOT_MODIFIED -> return false
+                HttpURLConnection.HTTP_NOT_MODIFIED -> return
                 HttpURLConnection.HTTP_OK -> {}
                 else -> throw IOException("HTTP $lCode")
             }
@@ -112,7 +120,6 @@ object AppUpdateCheck {
                 if (lEtag != null) putString(PREF_ETAG, lEtag) else remove(PREF_ETAG)
                 if (lVersions != null) putString(PREF_VERSIONS, lVersions) else remove(PREF_VERSIONS)
             }
-            return true
         } finally {
             lConnection.disconnect()
         }
@@ -141,6 +148,7 @@ object AppUpdateCheck {
 
     /** Forgets what was found, and the banner closed: the next check asks again in full (another address). */
     fun forget() {
+        mReachable = false
         preferences().edit {
             remove(PREF_SOURCE)
             remove(PREF_ETAG)
@@ -162,7 +170,7 @@ object AppUpdateCheck {
 
     /** What to say now; the servers of the remote computers in [names] (the app's list) only. */
     fun advice(names: List<String>): AppUpdateAdvice {
-        if (!isEnabled()) {
+        if (!isEnabled() || !mReachable) {
             return AppUpdateAdvice.None
         }
         val lPreferences = preferences()

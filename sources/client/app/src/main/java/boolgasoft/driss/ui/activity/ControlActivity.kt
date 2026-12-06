@@ -16,6 +16,7 @@ import android.view.ViewTreeObserver
 import android.widget.Button
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
@@ -72,6 +73,8 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
     private lateinit var mRightLockableButton: LockableButton
 
     private val mKeyboard = FuncboardState()
+    /** The setting's, read again on resume: the keyboard follows it at once. */
+    private val mKeyVibrationMs = mutableIntStateOf(DrissSettings.KEYBOARD_VIBRATION.default.toInt())
 
     /** The special keys panel replaces the layout when it is active. */
     private var mLayoutDef: KeyboardDef? = null
@@ -161,7 +164,8 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
         val lSkin = funcboardSkin()
         findViewById<ComposeView>(R.id.drissKeyboard).setContent {
             Funcboard(mKeyboard, letters = lSkin.letters, functions = lSkin.functions,
-                popup = lSkin.popup, onVibrate = { App.vibrateKey(it) })
+                popup = lSkin.popup, onVibrate = { App.vibrateKey(it) },
+                keyVibrationMs = mKeyVibrationMs.intValue)
         }
         holdFirstDraw()
         setupDrissKeyboard()
@@ -425,6 +429,7 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
         mMiddleLockableButton.reloadPreferences()
         mRightLockableButton.reloadPreferences()
         mKeyboard.settings = DrissSettings.keyboardSettings(App.getPreferences())
+        mKeyVibrationMs.intValue = DrissSettings.keyboardVibrationMs(App.getPreferences())
         // a layout chosen in the settings; while a load runs, what is shown is not settled
         val lWanted = wantedLayout()
         if (lWanted != LayoutCatalog.SYSTEM && lWanted != mLayoutId && !mLoadLock.isLocked) {

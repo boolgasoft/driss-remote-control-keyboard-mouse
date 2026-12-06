@@ -305,13 +305,14 @@ class App : Application() {
 
         /** The touchpad's and the mouse buttons' vibration, if the user wants it. */
         fun vibrate() {
-            if (sPreferences.getBoolean(DrissSettings.TOUCHPAD_VIBRATION.key, DrissSettings.TOUCHPAD_VIBRATION.default)) {
+            val lMs = DrissSettings.touchpadVibrationMs(sPreferences)
+            if (lMs > 0) {
                 @Suppress("DEPRECATION")
-                sVibrator.vibrate(50)
+                sVibrator.vibrate(lMs.toLong())
             }
         }
 
-        /** The keyboard's vibration: the keyboard decides when, how long, and whether the user wants it. */
+        /** The keyboard's vibration: the keyboard decides when, how long (the setting given), and whether the user wants it. */
         fun vibrateKey(ms: Int) {
             @Suppress("DEPRECATION")
             sVibrator.vibrate(ms.toLong())

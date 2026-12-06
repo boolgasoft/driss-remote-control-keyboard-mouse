@@ -17,6 +17,7 @@
     <string name="text_options">خيارات</string>
     <string name="text_keyboard_vibration">اهتزاز لوحة المفاتيح</string>
     <string name="text_touchpad_vibration">اهتزاز لوحة اللمس</string>
+    <string name="text_vibration_summary">بالملّي ثانية، 0 لإيقافه؛ إذا كان قصيرًا جدًا، لا يُحَسّ على بعض الهواتف</string>
     <string name="text_debug">التصحيح</string>
     <string name="text_show_when_locked">على شاشة القفل</string>
     <string name="text_show_when_locked_summary">إذا كان DRISS مفتوحًا عند قفل الشاشة، يعود عند التنبيه دون فتح القفل. يستطيع عندها أي شخص يحمل هذا الجهاز التحكم في الحاسوب البعيد.</string>

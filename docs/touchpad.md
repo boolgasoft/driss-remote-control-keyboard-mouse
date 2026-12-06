@@ -44,4 +44,4 @@ To move a window, select text, or drag a file: long press on the left button, sl
 | Double click delay | the longest time between the two taps of a double click |
 | Long press delay | how long to press a mouse button to hold it down |
 | Click tolerance | how far a finger may move during a tap and still click |
-| Touchpad vibration | a short vibration on each click |
+| Touchpad vibration | a short vibration on each click, in ms; 0 for none |

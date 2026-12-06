@@ -75,13 +75,13 @@ fun SettingsScreen(preferences: SharedPreferences) {
         FlagRow(preferences, DrissSettings.FOLLOW_REMOTE)
         NumberRow(preferences, DrissSettings.KEYBOARD_HEIGHT)
         NumberRow(preferences, DrissSettings.KEYBOARD_LONG_PRESS_DELAY)
-        FlagRow(preferences, DrissSettings.KEYBOARD_VIBRATION)
+        NumberRow(preferences, DrissSettings.KEYBOARD_VIBRATION)
 
         Section(stringResource(R.string.text_pointer_and_wheel))
         for (lNumber in DrissSettings.POINTER_AND_WHEEL) {
             NumberRow(preferences, lNumber)
         }
-        FlagRow(preferences, DrissSettings.TOUCHPAD_VIBRATION)
+        NumberRow(preferences, DrissSettings.TOUCHPAD_VIBRATION)
 
         Section(stringResource(R.string.text_options))
         for (lFlag in DrissSettings.OPTIONS) {

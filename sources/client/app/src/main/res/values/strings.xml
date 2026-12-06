@@ -24,6 +24,7 @@
     <string name="text_options">Options</string>
     <string name="text_keyboard_vibration">Keyboard vibration</string>
     <string name="text_touchpad_vibration">Touchpad vibration</string>
+    <string name="text_vibration_summary">In ms, 0 for none; too short, some phones do not let it be felt</string>
     <string name="text_debug">Debug</string>
     <string name="text_show_when_locked">On the lock screen</string>
     <string name="text_show_when_locked_summary">If DRISS is open when the screen locks, it comes back on wake without unlocking. Anyone holding this device can then control the remote computer.</string>

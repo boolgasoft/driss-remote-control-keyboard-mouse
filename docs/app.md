@@ -92,7 +92,7 @@ The app connects when its main screen is shown, and disconnects as soon as you l
 - **Follow the remote computer**: when the computer changes its input language, switch to the
   first of your layouts it can handle, without asking;
 - **Keyboard height**, **Long press delay** (before a key shows its variants), **Keyboard
-  vibration**.
+  vibration** (in ms, 0 for none; lengthen it if your phone does not let it be felt).
 
 **Pointer and wheel**: pointer speed, wheel width and notch travel, wheel acceleration,
 double click delay, long press delay, click tolerance, touchpad vibration. Each setting says

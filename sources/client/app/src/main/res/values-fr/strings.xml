@@ -16,6 +16,7 @@
     <string name="text_options">Options</string>
     <string name="text_keyboard_vibration">Vibration du clavier</string>
     <string name="text_touchpad_vibration">Vibration du touchpad</string>
+    <string name="text_vibration_summary">En ms, 0 pour aucune ; trop courte, certains téléphones ne la font pas sentir</string>
     <string name="text_debug">Débogage</string>
     <string name="text_show_when_locked">Sur l\'écran verrouillé</string>
     <string name="text_show_when_locked_summary">Si DRISS est ouvert quand l\'écran se verrouille, il revient au réveil sans déverrouillage. Quiconque tient cet appareil peut alors piloter l\'ordinateur distant.</string>

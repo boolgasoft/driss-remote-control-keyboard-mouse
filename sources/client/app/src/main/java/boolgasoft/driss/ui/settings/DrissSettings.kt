@@ -51,8 +51,12 @@ object DrissSettings {
         min = KeyboardSettings.MIN_LONG_PRESS_DELAY_MS.toDouble(),
         max = { KeyboardSettings.MAX_LONG_PRESS_DELAY_MS.toDouble() })
 
-    val KEYBOARD_VIBRATION = Flag("keyboard_vibration", KeyboardSettings.DEFAULT_VIBRATION,
-        R.string.text_keyboard_vibration, null)
+    /**
+     * In ms, 0 for none. Short ones are not felt on every phone (the motor has no time to
+     * start: 20 ms on a Honor 10); 50 ms is felt on all seen.
+     */
+    val KEYBOARD_VIBRATION = Number("keyboard_vibration_length", "50", R.string.text_keyboard_vibration,
+        R.string.text_vibration_summary, integer = true, min = 0.0, max = { 200.0 })
 
     val POINTER_SPEED = Number("pointer_speed", "2", R.string.text_pointer_speed,
         R.string.text_pointer_speed_summary, integer = false, min = 0.1, max = { 20.0 })
@@ -87,11 +91,19 @@ object DrissSettings {
     val POINTER_AND_WHEEL = listOf(POINTER_SPEED, WHEEL_AREA_WIDTH, WHEEL_STEP,
         WHEEL_ACCELERATION, DOUBLE_CLICK_DELAY, LONG_PRESS_DELAY, CLICK_TOLERANCE)
 
+    /** The touchpad's and the mouse buttons', apart from the keyboard's: in ms, 0 for none. */
+    val TOUCHPAD_VIBRATION = Number("touchpad_vibration_length", "50", R.string.text_touchpad_vibration,
+        R.string.text_vibration_summary, integer = true, min = 0.0, max = { 200.0 })
+
+    /**
+     * The switches the two lengths replace: an app updated keeps "no vibration" (0), and
+     * the old keys stay, for an older app put back.
+     */
+    private val VIBRATION_SWITCHES = mapOf(KEYBOARD_VIBRATION to "keyboard_vibration",
+        TOUCHPAD_VIBRATION to "feedback_vibration")
+
     val FOLLOW_REMOTE = Flag("layout_auto_switch", false, R.string.text_layout_auto_switch,
         R.string.text_layout_auto_switch_summary)
-    /** The touchpad's and the mouse buttons', apart from the keyboard's. */
-    @JvmField
-    val TOUCHPAD_VIBRATION = Flag("feedback_vibration", true, R.string.text_touchpad_vibration, null)
     val SHOW_WHEN_LOCKED = Flag("show_when_locked", false, R.string.text_show_when_locked,
         R.string.text_show_when_locked_summary)
     /** A newer version asked to GitHub at each start (AppUpdateCheck). */
@@ -107,8 +119,14 @@ object DrissSettings {
     fun keyboardSettings(preferences: SharedPreferences): KeyboardSettings = KeyboardSettings(
         heightPercent = intOf(preferences, KEYBOARD_HEIGHT),
         longPressDelayMs = intOf(preferences, KEYBOARD_LONG_PRESS_DELAY),
-        vibration = preferences.getBoolean(KEYBOARD_VIBRATION.key, KEYBOARD_VIBRATION.default),
+        vibration = keyboardVibrationMs(preferences) > 0,
     )
+
+    /** A key's vibration, in ms; 0 for none. */
+    fun keyboardVibrationMs(preferences: SharedPreferences): Int = intOf(preferences, KEYBOARD_VIBRATION)
+
+    /** The touchpad's vibration, in ms; 0 for none. */
+    fun touchpadVibrationMs(preferences: SharedPreferences): Int = intOf(preferences, TOUCHPAD_VIBRATION)
 
     private fun intOf(preferences: SharedPreferences, number: Number): Int =
         (preferences.getString(number.key, null) ?: number.default).toIntOrNull()
@@ -133,12 +151,17 @@ object DrissSettings {
     @JvmStatic
     fun applyDefaults(preferences: SharedPreferences) {
         preferences.edit {
+            for ((lNumber, lSwitch) in VIBRATION_SWITCHES) {
+                if (!preferences.contains(lNumber.key)) {
+                    putString(lNumber.key, if (preferences.getBoolean(lSwitch, true)) lNumber.default else "0")
+                }
+            }
             for (lNumber in listOf(KEYBOARD_HEIGHT, KEYBOARD_LONG_PRESS_DELAY) + POINTER_AND_WHEEL) {
                 if (!preferences.contains(lNumber.key)) {
                     putString(lNumber.key, lNumber.default)
                 }
             }
-            for (lFlag in listOf(FOLLOW_REMOTE, KEYBOARD_VIBRATION, TOUCHPAD_VIBRATION) + OPTIONS) {
+            for (lFlag in listOf(FOLLOW_REMOTE) + OPTIONS) {
                 if (!preferences.contains(lFlag.key)) {
                     putBoolean(lFlag.key, lFlag.default)
                 }

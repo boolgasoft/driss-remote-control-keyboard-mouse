@@ -71,4 +71,5 @@ means the server does not recognize its input language (see
 
 ## Settings
 
-**Settings > Keyboard**: the keyboard height, the long press delay, the vibration.
+**Settings > Keyboard**: the keyboard height, the long press delay, the vibration (in ms, 0 for
+none; lengthen it if your phone does not let it be felt).
