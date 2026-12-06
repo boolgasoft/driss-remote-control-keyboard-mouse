@@ -3,9 +3,9 @@
 ; jpackage (DRISS.exe, app\, runtime\) in Program Files, and:
 ;  - allows DRISS.exe, and only it, through Windows Defender Firewall, on private and domain
 ;    networks: no question at the first connection, and no rule for every Java program;
-;  - starts it at logon if asked, with the user's rights (a shortcut in the Startup folder) or
-;    as administrator (a scheduled task: Windows does not start a program that asks for
-;    administrator rights at logon otherwise);
+;  - creates the scheduled task "DRISS", which starts the server with the user's rights or as
+;    administrator, as chosen (only a task starts a program elevated without a UAC prompt), at
+;    logon if asked; it is also how this installer starts the server again;
 ;  - installs over an earlier version, closing the server first and starting it again before
 ;    the last page, never asking anything: DRISS may be the only keyboard and mouse of the
 ;    computer, and closing it would leave nobody to click;
@@ -50,6 +50,9 @@ SetupIconFile=driss.ico
 UninstallDisplayIcon={app}\DRISS.exe
 UninstallDisplayName=DRISS
 WizardStyle=modern
+; drawn from the icon's artwork, in three sizes: Setup takes the one nearest to the screen's scale
+WizardImageFile=wizard-202.png,wizard-336.png,wizard-534.png
+WizardSmallImageFile=wizard-small-58.png,wizard-small-97.png,wizard-small-159.png
 ; LZMA, not LZMA2, and each file compressed on its own: suspected of letting Defender read
 ; inside the installer, where one solid LZMA2 block looked like a hidden payload to its
 ; machine learning (Bearfoos!ml on the unsigned installer)
@@ -57,7 +60,7 @@ Compression=lzma/fast
 SolidCompression=no
 ; the running server is closed by the [Code] below, not by the Restart Manager
 CloseApplications=no
-; the Startup shortcut and the scheduled task are the installing user's own
+; the scheduled tasks are the installing user's own
 UsedUserAreasWarning=no
 ShowLanguageDialog=auto
 
@@ -93,7 +96,7 @@ Type: filesandordirs; Name: "{app}\lib"
 ; the earlier version, whole: no library of an older version left behind
 Type: filesandordirs; Name: "{app}\app"
 Type: filesandordirs; Name: "{app}\runtime"
-; recreated below if still asked
+; the Startup shortcut of earlier versions of this installer: the task "DRISS" does it now
 Type: files; Name: "{userstartup}\DRISS.lnk"
 
 [Files]
@@ -104,7 +107,6 @@ Source: "{#ThirdPartyFile}"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\DRISS"; Filename: "{app}\DRISS.exe"
-Name: "{userstartup}\DRISS"; Filename: "{app}\DRISS.exe"; Tasks: logon\normal
 
 [UninstallDelete]
 ; the installers DRISS.exe --update copied there, and its logs
@@ -151,15 +153,23 @@ begin
   end;
 end;
 
-{ Runs a program of the system, hidden, and waits for it. }
-procedure RunHidden(const FileName, Parameters: String);
+{ Runs a program of the system, hidden, and waits for it. True when it ended with code 0. }
+function RunHiddenOk(const FileName, Parameters: String): Boolean;
 var
   Code: Integer;
 begin
+  Result := False;
   if not Exec(ExpandConstant('{sys}\') + FileName, Parameters, '', SW_HIDE, ewWaitUntilTerminated, Code) then
     Log(FileName + ' not started: ' + SysErrorMessage(Code))
-  else
+  else begin
     Log(FileName + ' ' + Parameters + ': ' + IntToStr(Code));
+    Result := (Code = 0);
+  end;
+end;
+
+procedure RunHidden(const FileName, Parameters: String);
+begin
+  RunHiddenOk(FileName, Parameters);
 end;
 
 { Closes the running server without asking anything, after DRISS.exe --update has ended: the
@@ -181,23 +191,17 @@ begin
   Sleep(1000);
 end;
 
-{ Starts the server: in the scheduled task when it runs as administrator, else with the rights
-  of the user, not the administrator's ones of this installer. Before the last page, so that
-  DRISS is there again to click "Finish". After an update by DRISS.exe --update, this installer
-  runs elevated from the start, and so would "the original user": Explorer then starts the
-  server, with the rights of the user's desktop. }
+{ Starts the server by its task "DRISS", at the level of rights chosen, whatever the rights of
+  this installer (elevated, and from the start after an update by DRISS.exe --update). Before
+  the last page, so that DRISS is there again to click "Finish". Without the task (not
+  created), with the rights of the user who started this installer. }
 procedure StartServer();
 var
   Code: Integer;
-  Server: String;
 begin
-  Server := ExpandConstant('{app}\DRISS.exe');
-  if WizardIsTaskSelected('logon\admin') then
-    RunHidden('schtasks.exe', '/Run /TN "{#TaskName}"')
-  else if ExpandConstant('{param:UPDATE|0}') = '1' then begin
-    if not Exec(ExpandConstant('{win}\explorer.exe'), AddQuotes(Server), '', SW_SHOWNORMAL, ewNoWait, Code) then
-      Log('server not started by Explorer: ' + SysErrorMessage(Code));
-  end else if not ExecAsOriginalUser(Server, '', '', SW_SHOWNORMAL, ewNoWait, Code) then
+  if RunHiddenOk('schtasks.exe', '/Run /TN "{#TaskName}"') then
+    Exit;
+  if not ExecAsOriginalUser(ExpandConstant('{app}\DRISS.exe'), '', '', SW_SHOWNORMAL, ewNoWait, Code) then
     Log('server not started: ' + SysErrorMessage(Code));
 end;
 
@@ -212,12 +216,13 @@ begin
   RunHidden('netsh.exe', 'advfirewall firewall delete rule name="{#FirewallRule}"');
 end;
 
-{ DRISS.exe only, incoming, on private and domain networks. }
+{ DRISS.exe only, incoming, TCP, on private and domain networks. Any port: the user may change
+  the server's in its window, and the server, without elevation, could not change the rule. }
 procedure AddFirewallRule();
 begin
   DeleteFirewallRule();
   RunHidden('netsh.exe', 'advfirewall firewall add rule name="{#FirewallRule}" dir=in action=allow'
-    + ' program="' + ExpandConstant('{app}\DRISS.exe') + '" profile=private,domain enable=yes'
+    + ' program="' + ExpandConstant('{app}\DRISS.exe') + '" protocol=TCP profile=private,domain enable=yes'
     + ' description="DRISS server"');
 end;
 
@@ -234,27 +239,32 @@ begin
   StringChangeEx(Result, '>', '&gt;', True);
 end;
 
-{ A scheduled task of the installing user, with the highest rights: started at logon (Logon), or
-  only on demand, by the user (the server) without a UAC prompt. Its XML goes to Task
+{ A scheduled task of the installing user, with the highest rights (Elevated) or the usual ones:
+  started at logon (Logon), and on demand, by the user (the server) or this installer, without
+  a UAC prompt. Its XML goes to Task
   Scheduler's COM API as a string: schtasks' own options would leave "only on AC power" and a
   3-day limit, which would stop the server, and schtasks /XML only reads UTF-16 files, which
   this script does not write. The user and password given to RegisterTask stay empty (the
   principal comes from the XML): Pascal Script's Null makes the call fail. }
-procedure CreateScheduledTask(const Name, Description, Arguments, TimeLimit: String; Logon: Boolean);
+procedure CreateScheduledTask(const Name, Description, Arguments, TimeLimit: String; Logon, Elevated: Boolean);
 var
-  User, Xml, Triggers: String;
+  User, Xml, Triggers, RunLevel: String;
   Service, Folder: Variant;
 begin
   User := XmlEscape(GetEnv('USERDOMAIN') + '\' + GetUserNameString());
   Triggers := '';
   if Logon then
     Triggers := '<Triggers><LogonTrigger><Enabled>true</Enabled><UserId>' + User + '</UserId></LogonTrigger></Triggers>';
+  if Elevated then
+    RunLevel := 'HighestAvailable'
+  else
+    RunLevel := 'LeastPrivilege';
   Xml := '<?xml version="1.0" encoding="UTF-16"?>' +
     '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">' +
     '<RegistrationInfo><Description>' + Description + '</Description></RegistrationInfo>' +
     Triggers +
     '<Principals><Principal id="Author"><UserId>' + User + '</UserId>' +
-    '<LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>' +
+    '<LogonType>InteractiveToken</LogonType><RunLevel>' + RunLevel + '</RunLevel></Principal></Principals>' +
     '<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>' +
     '<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>' +
     '<StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>' +
@@ -277,12 +287,15 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then begin
     AddFirewallRule();
+    { always there, to start the server at the level chosen; at logon only if asked }
     if WizardIsTaskSelected('logon\admin') then
-      CreateScheduledTask('{#TaskName}', 'DRISS server, as administrator', '', 'PT0S', True)
+      CreateScheduledTask('{#TaskName}', 'DRISS server, as administrator', '', 'PT0S',
+        True, True)
     else
-      DeleteScheduledTask('{#TaskName}');
+      CreateScheduledTask('{#TaskName}', 'DRISS server', '', 'PT0S',
+        WizardIsTaskSelected('logon\normal'), False);
     CreateScheduledTask('{#UpdateTaskName}', 'DRISS: installs an update of the server, signed by its authors',
-      '--update', 'PT10M', False);
+      '--update', 'PT10M', False, True);
     StartServer();
   end;
 end;

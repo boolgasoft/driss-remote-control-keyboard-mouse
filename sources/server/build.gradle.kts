@@ -268,7 +268,8 @@ val windowsInstaller by tasks.registering(Exec::class) {
     val lNoticeRoot = rootProject.file("NOTICE")
     inputs.file(lScript)
     inputs.dir(lImage)
-    inputs.files(lNotice, lLicense, lNoticeRoot, file("packaging/windows/driss.ico"))
+    inputs.files(lNotice, lLicense, lNoticeRoot)
+    inputs.files(fileTree("packaging/windows") { include("*.ico", "*.png") })
     outputs.dir(lOut)
     doFirst {
         lOut.get().asFile.deleteRecursively()
