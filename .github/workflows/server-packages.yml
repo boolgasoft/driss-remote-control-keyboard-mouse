@@ -1,0 +1,48 @@
+# Builds the packages of the server, each on its own system (jpackage only builds for the system
+# it runs on), and leaves them as artifacts of the run. They are then downloaded, signed by hand
+# (the update signature, Ed25519: the CI holds no secret) and attached to the release.
+#
+# Started by hand (Actions > Server packages > Run workflow), or by a release tag ("2.2"), which
+# must then match the version of gradle.properties. Windows for now; macOS and Linux to come.
+name: Server packages
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['[0-9]+.[0-9]+']
+
+# The workflow only reads the repository.
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      # A release tag names the version the packages carry: a mismatch stops here.
+      - if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $props = Get-Content gradle.properties
+          $release = ($props | Select-String '^driss.release=(\d+)').Matches[0].Groups[1].Value
+          $build = ($props | Select-String '^driss.build=(\d+)').Matches[0].Groups[1].Value
+          if ("$release.$build" -ne '${{ github.ref_name }}') {
+            throw "tag ${{ github.ref_name }} but gradle.properties says $release.$build"
+          }
+      # Gradle and jpackage run on a JDK 21 (its runtime, reduced by jlink, is the one installed).
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      # Inno Setup, the version driss.iss is written for (PNG wizard images in several sizes).
+      - run: choco install innosetup --version 6.7.1 --allow-downgrade -y --no-progress
+      # Funcboard as published (JitPack): there is no funcboard folder next to this repository.
+      - run: ./gradlew.bat :server:windowsInstaller "-Pfuncboard.published=true"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: driss-server-windows-x64
+          path: sources/server/build/installer/*.exe
+          if-no-files-found: error
+          retention-days: 30
