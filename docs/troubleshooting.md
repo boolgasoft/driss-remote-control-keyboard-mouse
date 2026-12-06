@@ -3,15 +3,26 @@
 Find your case by what you see. The server's **log** (button **Log** in its window) often says
 what is wrong.
 
+## The installer does not start (Windows)
+
+- **"Windows protected your PC"**: the installer is not signed with a certificate. Click **More
+  info**, then **Run anyway**.
+- **Microsoft Defender removes it** as a threat, with a name ending in `!ml` (such as
+  `Trojan:Win32/Bearfoos.A!ml`): `!ml` is a guess of its machine learning, not a known malware,
+  and new unsigned installers set it off. Download it from this repository's Releases page
+  only; you can send it to Microsoft as a false positive
+  ([Submit a file](https://www.microsoft.com/wdsi/filesubmission)), or restore it from Windows
+  Security > Virus & threat protection > Protection history.
+- **It refuses to install**: the server needs Windows 10 or 11, 64-bit.
+
 ## The server does not start
 
-- **Nothing happens on a double click on `driss.jar`** (Windows): the double click uses the Java
-  associated with `.jar` files, often too old. Start it as described in
-  [Installing on Windows](install-windows.md).
-- **`UnsupportedClassVersionError`**: the Java that runs it is older than 17. `java -version`
-  says which one; install Java 17 or later, or give the full path of a newer `java`.
-- **"JNA could not be loaded"** in the log: `lib/` is not next to `driss.jar`. Unpack the zip
-  again and keep its folder as it is.
+- **Windows**: start it from the Start menu (**DRISS**).
+- **`UnsupportedClassVersionError`** (Linux, macOS): the Java that runs it is older than 17.
+  `java -version` says which one; install Java 17 or later, or give the full path of a newer
+  `java`.
+- **"JNA could not be loaded"** in the log (Linux, macOS): `lib/` is not next to `driss.jar`.
+  Unpack the zip again and keep its folder as it is.
 
 ## No icon
 
@@ -32,9 +43,10 @@ The app says **Connection refused**, or nothing happens.
 4. **The same network**: the phone and the computer must be on the same network. A **guest
    Wi-Fi** often keeps its devices from seeing each other; so may a **VPN** on the phone.
 5. **A firewall** on the computer:
-   - **Windows**: allow Java on private networks, and set your network as private (see
-     [Installing on Windows](install-windows.md)). Typical sign: the server says *Listening*, and
-     the app never connects;
+   - **Windows**: the installer allows DRISS on **private** networks: set your network as
+     private (see [Installing on Windows](install-windows.md)). Typical sign: the server says
+     *Listening*, and the app never connects. Another firewall (an antivirus suite) needs its
+     own permission for `C:\Program Files\DRISS\DRISS.exe`;
    - **Linux** with a firewall (ufw…): open the port, for example `sudo ufw allow 64788/tcp`;
    - **macOS**: if the firewall is on, allow incoming connections for java.
 6. **Android 17 and later**: the app needs access to the local network; a banner above the
@@ -56,7 +68,8 @@ Other messages:
   [Installing on macOS](install-macos.md).
 - **Windows**: a window **running as administrator** is in front, possibly one that raised
   itself without asking. **Menu ⋮ > Bring server to front** takes back control; to reach such
-  windows, run the server as administrator. See [Installing on Windows](install-windows.md).
+  windows, run the installer again and choose *as administrator*. See
+  [Installing on Windows](install-windows.md).
 - **Windows**: the **lock screen** or a **UAC prompt** is shown. Windows does not let simulated
   input reach them, as administrator or not.
 
@@ -90,6 +103,13 @@ A server running on the host does not drive a **virtual machine's window**: the 
 ignores simulated input. **Run the server inside the virtual machine.** The same goes for a
 remote desktop window: run the server on the remote computer. A **VNC client** (TigerVNC…), on
 the other hand, takes what DRISS types; the layout is then the remote computer's.
+
+## An update failed (Windows)
+
+The server's window says why. *Invalid signature*: the downloaded installer is not the one its
+authors signed, and nothing was installed. Otherwise, the details are in the server's log
+(lines starting with `update:`) and in `C:\Program Files\DRISS\update\update.log`. Installing
+the new version by hand, from the Releases page, always works.
 
 ## Still stuck
 

@@ -19,7 +19,7 @@ network. Someone who can watch your network can read what you type, passwords ty
 DRISS included, and take the server's password.
 
 **Use DRISS on a network you trust**: your home network. Not on a public Wi-Fi, not across the
-internet. On Windows, allow the server on **private networks** only.
+internet. On Windows, the installer allows the server on **private networks** only.
 
 ## The phone is the keyboard
 
@@ -37,6 +37,18 @@ to a group of its own, as described in [Installing on Linux](install-linux.md), 
 The right goes to you, not to DRISS: **any program you run** can then type in any window, a
 terminal where you ran `sudo` included. It cannot read what you type. To take it back, see
 *Undoing it* in the same page.
+
+## Updates
+
+Once a day, the server asks GitHub whether a new release is out (one request to this
+repository's releases, which carries nothing about you; GitHub sees the computer's internet
+address, as for any visit). Untick **Check for updates**
+in its window to stop it.
+
+On Windows, **Install** downloads the new installer and installs it as administrator, without a
+confirmation: through the task *DRISS update*, which only installs an installer **signed by
+DRISS's authors**, and only a newer version. A tampered download, or a program trying to slip in
+another installer, is refused.
 
 ## Reporting a vulnerability
 
