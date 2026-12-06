@@ -39,7 +39,9 @@ public class App {
     private static void init() throws AWTException, IOException {
         System.out.println(getLongName() + " " + VERSION.describe());
         mPreferences = Preferences.userNodeForPackage(App.class);
-        
+        // what the last update did, refused or installed, in this log too
+        boolgasoft.driss.update.UpdateLog.copyNewLines();
+
         mInpuSimulator = InputSimulator.create();
 
         // the look first: the texts given to Swing come after it, and stay
@@ -63,6 +65,17 @@ public class App {
             // the window says it too, but it may not be opened: no silent server
             StartupWarning.show(Texts.format("server.portFailed", mServerConn.getListeningPort()));
         }
+
+        // a newer version: in the window, and once in a notification of the icon
+        boolgasoft.driss.update.UpdateCheck.start(pRelease -> {
+            javax.swing.SwingUtilities.invokeLater(() -> {
+                mMenuFrame.showUpdate(pRelease);
+                if (mTrayIcon != null) {
+                    mTrayIcon.notifyUpdate(pRelease.getVersion());
+                }
+            });
+            return kotlin.Unit.INSTANCE;
+        });
     }
     
     public static String getName() {
@@ -149,6 +162,11 @@ public class App {
         // nothing. Read when AWT starts: set before anything touches it.
         if (System.getProperty("os.name", "").startsWith("Mac")) {
             System.setProperty("apple.awt.UIElement", "true");
+        }
+        // the installed program, in the scheduled task "DRISS update": installs the update the
+        // server downloaded, then ends; not a server
+        if (args.length == 1 && args[0].equals("--update")) {
+            boolgasoft.driss.update.Updater.run();
         }
         // one server per user, checked before the log and the input device are touched: a
         // second one says so and stops (autostart, then a launch by hand); after 10 s

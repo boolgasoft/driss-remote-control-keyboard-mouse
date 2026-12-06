@@ -40,6 +40,7 @@ object SingleInstance {
             } else {
                 mChannel = lChannel
                 mLock = lLock
+                InstallerSignals.serverStarted()
                 true
             }
         } catch (e: IOException) {

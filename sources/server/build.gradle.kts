@@ -1,3 +1,9 @@
+import java.security.KeyStore
+import java.security.PrivateKey
+import java.security.Signature
+import java.util.Base64
+import java.util.Properties
+
 // The DRISS server (Java, Swing, JNA), built by Gradle. It speaks the shared
 // protocol module. Classes for Java 17 and its API only: Debian 12 ships OpenJDK 17.
 plugins {
@@ -130,6 +136,10 @@ val thirdPartyNotice by tasks.registering {
         val lText = StringBuilder()
         lText.appendLine("DRISS server: the third-party libraries in lib/")
         lText.appendLine("All are distributed under the terms of the licenses below.")
+        lText.appendLine()
+        lText.appendLine("The installed server also carries its own Java runtime (runtime/), built from")
+        lText.appendLine("OpenJDK (Eclipse Temurin): GNU General Public License v2 with the Classpath")
+        lText.appendLine("Exception. Its licenses and notices are in runtime/legal/.")
         for (lModule in lModules) {
             val lPom = lPomFiles["${lModule.module}-${lModule.version}.pom"]
                 ?: throw GradleException("no POM for ${lModule.displayName}")
@@ -156,5 +166,174 @@ val thirdPartyNotice by tasks.registering {
             lText.appendLine("  License: $lLicense")
         }
         lOut.get().asFile.apply { parentFile.mkdirs() }.writeText(lText.toString(), Charsets.UTF_8)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The installed server: a program of its own, with its own Java (jpackage). The firewall then
+// allows DRISS, not every Java program; nothing to install first, no javaw to choose.
+// jpackage only builds for the system it runs on: each package is built on its own system.
+
+/** The public version, release.build ("2.1"): the program's version and the packages' names. */
+val publicVersion = listOf("release", "build")
+    .joinToString(".") { providers.gradleProperty("driss.$it").get() }
+
+private val osName = System.getProperty("os.name").lowercase()
+private val onWindows = osName.startsWith("windows")
+private val onMac = osName.startsWith("mac")
+
+/** The JDK tools come from a JDK 21: its runtime, reduced by jlink, is the one installed. */
+val packagingJdk = javaToolchains.launcherFor {
+    languageVersion.set(JavaLanguageVersion.of(21))
+}.map { it.metadata.installationPath }
+
+/**
+ * The Java modules the server needs, from jdeps on driss.jar and lib/ (java.base, java.desktop,
+ * java.logging, java.prefs), plus java.net.http (the check for a new version) and jdk.crypto.ec
+ * (TLS with GitHub, the Ed25519 signature of the packages).
+ */
+val runtimeModules = listOf(
+    "java.base", "java.desktop", "java.logging", "java.prefs", "java.net.http", "jdk.crypto.ec",
+)
+
+/** build/jpackage/DRISS: the program with its Java (DRISS.exe, app/, runtime/ on Windows). */
+val appImage by tasks.registering(Exec::class) {
+    group = "distribution"
+    description = "Builds the server as a program of its own, with its Java (jpackage), in build/jpackage."
+    dependsOn(dist)
+    val lInput = layout.buildDirectory.dir("dist")
+    val lDest = layout.buildDirectory.dir("jpackage")
+    val lJdk = packagingJdk
+    val lIcon = when {
+        onWindows -> file("packaging/windows/driss.ico")
+        else -> null
+    }
+    inputs.dir(lInput)
+    inputs.property("version", publicVersion)
+    lIcon?.let { inputs.file(it) }
+    outputs.dir(lDest)
+    doFirst {
+        // jpackage refuses to write over an earlier image
+        lDest.get().asFile.deleteRecursively()
+        executable = lJdk.get().file("bin/jpackage" + if (onWindows) ".exe" else "").asFile.path
+    }
+    args(
+        "--type", "app-image",
+        "--name", "DRISS",
+        "--app-version", publicVersion,
+        "--vendor", "Boolgasoft",
+        "--description", "DRISS server",
+        "--input", lInput.get().asFile.path,
+        "--main-jar", "driss.jar",
+        "--main-class", "boolgasoft.driss.App",
+        "--add-modules", runtimeModules.joinToString(","),
+        "--jlink-options", "--strip-debug --no-header-files --no-man-pages --strip-native-commands",
+        "--dest", lDest.get().asFile.path,
+    )
+    lIcon?.let { args("--icon", it.path) }
+    if (!onWindows && !onMac) {
+        // the application's name under X11, see ServerParams (the jar's manifest only counts
+        // for "java -jar")
+        args("--java-options", "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED")
+    }
+}
+
+/**
+ * ISCC.exe, Inno Setup's compiler: the property innosetup.iscc (gradle.properties of the user,
+ * or -P), else where Inno Setup 6 installs, for the user or for all.
+ */
+fun findIscc(): String {
+    providers.gradleProperty("innosetup.iscc").orNull?.let { return it }
+    val lCandidates = listOfNotNull(
+        System.getenv("LOCALAPPDATA")?.let { "$it/Programs/Inno Setup 6/ISCC.exe" },
+        System.getenv("ProgramFiles(x86)")?.let { "$it/Inno Setup 6/ISCC.exe" },
+        System.getenv("ProgramFiles")?.let { "$it/Inno Setup 6/ISCC.exe" },
+    )
+    return lCandidates.firstOrNull { File(it).isFile }
+        ?: throw GradleException("Inno Setup 6 not found: install it, or give the path of ISCC.exe " +
+            "with -Pinnosetup.iscc=…")
+}
+
+/** build/installer/DRISS-setup-<version>-windows-x64.exe: the Windows installer (Inno Setup). */
+val windowsInstaller by tasks.registering(Exec::class) {
+    group = "distribution"
+    description = "Builds the Windows installer (Inno Setup) in build/installer."
+    onlyIf("Windows only") { onWindows }
+    dependsOn(appImage, thirdPartyNotice)
+    val lScript = file("packaging/windows/driss.iss")
+    val lImage = layout.buildDirectory.dir("jpackage/DRISS")
+    val lNotice = layout.buildDirectory.file("third-party/THIRD-PARTY.txt")
+    val lOut = layout.buildDirectory.dir("installer")
+    val lLicense = rootProject.file("LICENSE")
+    val lNoticeRoot = rootProject.file("NOTICE")
+    inputs.file(lScript)
+    inputs.dir(lImage)
+    inputs.files(lNotice, lLicense, lNoticeRoot, file("packaging/windows/driss.ico"))
+    outputs.dir(lOut)
+    doFirst {
+        lOut.get().asFile.deleteRecursively()
+        executable = findIscc()
+    }
+    args(
+        "/Q",
+        "/DAppVersion=$publicVersion",
+        "/DAppImage=${lImage.get().asFile.path}",
+        "/DLicenseFile=${lLicense.path}",
+        "/DNoticeFile=${lNoticeRoot.path}",
+        "/DThirdPartyFile=${lNotice.get().asFile.path}",
+        "/O${lOut.get().asFile.path}",
+        lScript.path,
+    )
+}
+
+// ---------------------------------------------------------------------------------------------
+// The signature of the server packages: Ed25519, by our own key, which the server checks before
+// it installs an update (PackageSignature.kt, same format: the file's name, a line feed, then
+// its bytes; <file>.sig holds the signature in Base64). The key comes from local.properties, at
+// the root of the repository, on the computer of the person who publishes
+// (drissUpdateKeystore, drissUpdateKeystorePassword): a PKCS12 keystore with the alias
+// driss-update. The CI holds no secret: packages are signed here, before going to a Release.
+
+/** Signs every package in build/installer (or in -PpackagesDir=…): writes <file>.sig. */
+val signServerPackages by tasks.registering {
+    group = "distribution"
+    description = "Signs the server packages (Ed25519, key from local.properties): writes <file>.sig."
+    doLast {
+        val lLocal = Properties().apply {
+            val lFile = rootProject.file("local.properties")
+            if (lFile.isFile) lFile.inputStream().use { load(it) }
+        }
+        val lStore = lLocal.getProperty("drissUpdateKeystore")
+            ?: throw GradleException("no drissUpdateKeystore in local.properties")
+        val lPassword = lLocal.getProperty("drissUpdateKeystorePassword")?.toCharArray()
+            ?: throw GradleException("no drissUpdateKeystorePassword in local.properties")
+        val lKeyStore = KeyStore.getInstance("PKCS12")
+        file(lStore).inputStream().use { lKeyStore.load(it, lPassword) }
+        val lKey = lKeyStore.getKey("driss-update", lPassword) as PrivateKey
+        val lPublic = lKeyStore.getCertificate("driss-update").publicKey
+
+        val lDir = providers.gradleProperty("packagesDir").map { file(it) }
+            .getOrElse(layout.buildDirectory.dir("installer").get().asFile)
+        val lPackages = lDir.listFiles { lFile ->
+            lFile.isFile && Regex("""DRISS-(setup-)?[\d.]+-.+\.(exe|zip|tar\.gz)""").matches(lFile.name)
+        }.orEmpty()
+        if (lPackages.isEmpty()) {
+            throw GradleException("no package to sign in $lDir")
+        }
+        for (lPackage in lPackages) {
+            val lMessage = (lPackage.name + "\n").toByteArray(Charsets.UTF_8) + lPackage.readBytes()
+            val lSigner = Signature.getInstance("Ed25519")
+            lSigner.initSign(lKey)
+            lSigner.update(lMessage)
+            val lSignature = lSigner.sign()
+            // checked at once with the public key, as the server will
+            val lVerifier = Signature.getInstance("Ed25519")
+            lVerifier.initVerify(lPublic)
+            lVerifier.update(lMessage)
+            check(lVerifier.verify(lSignature)) { "signature of ${lPackage.name} does not verify" }
+            File(lDir, lPackage.name + ".sig")
+                .writeText(Base64.getEncoder().encodeToString(lSignature) + "\n", Charsets.US_ASCII)
+            println("signed ${lPackage.name}")
+        }
     }
 }

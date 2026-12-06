@@ -28,6 +28,8 @@ import com.formdev.flatlaf.FlatLaf;
 import boolgasoft.driss.protocol.CommandConnection;
 import boolgasoft.driss.App;
 import boolgasoft.driss.server.ServerConnection;
+import boolgasoft.driss.update.UpdateCheck;
+import boolgasoft.driss.update.UpdateInstall;
 
 /**
  * The server's window: what the user comes for -- the address to type in the device, and
@@ -54,6 +56,13 @@ public class ServerParams extends JFrame {
     private final JPanel mAddressesPanel;
     private final JLabel mAddressTitle;
     private final JLabel mPortLabel;
+    private final JPanel mUpdateRow;
+    private final JLabel mUpdateLabel;
+    private final JButton mUpdateButton;
+
+    /** The newer release shown, null when none; true while it downloads and installs. */
+    private UpdateCheck.Release mUpdate;
+    private boolean mUpdating;
 
     /** What the window shows now: nothing is laid out again while it stays the same. */
     private String mShown;
@@ -188,6 +197,23 @@ public class ServerParams extends JFrame {
         lChangePort.addActionListener(e -> changePort(lThis));
         lPortRow.add(lChangePort);
         lBody.add(left(lPortRow));
+
+        // a newer version: hidden until one is found (UpdateCheck)
+        mUpdateRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
+        mUpdateLabel = new JLabel();
+        mUpdateRow.add(mUpdateLabel);
+        mUpdateRow.add(Box.createHorizontalStrut(10));
+        mUpdateButton = new JButton();
+        style(mUpdateButton, "link");
+        mUpdateButton.addActionListener(e -> updateClicked(lThis));
+        mUpdateRow.add(mUpdateButton);
+        mUpdateRow.setVisible(false);
+        lBody.add(Box.createVerticalStrut(12));
+        lBody.add(left(mUpdateRow));
+        lBody.add(Box.createVerticalStrut(8));
+        JCheckBox lCheckUpdates = new JCheckBox(Texts.get("update.check"), UpdateCheck.isEnabled());
+        lCheckUpdates.addItemListener(e -> UpdateCheck.setEnabled(lCheckUpdates.isSelected()));
+        lBody.add(left(lCheckUpdates));
         this.add(lBody, BorderLayout.CENTER);
 
         //----------------------------------------------------------------------------
@@ -399,6 +425,77 @@ public class ServerParams extends JFrame {
         lRow.applyComponentOrientation(Texts.orientation());
         lField.setComponentOrientation(ComponentOrientation.LEFT_TO_RIGHT);
         return lRow;
+    }
+
+    /**
+     * A newer release: "Version 2.2 available", and "Install" (the installed program, on
+     * Windows) or "View" (its page, in the browser). On the event thread.
+     */
+    public void showUpdate(UpdateCheck.Release pRelease) {
+        if (mUpdating) {
+            return;     // the one being installed stays shown
+        }
+        mUpdate = pRelease;
+        mUpdateLabel.setText(Texts.format("update.available", pRelease.getVersion()));
+        mUpdateButton.setText(Texts.get(pRelease.getInstallable() ? "update.install" : "update.view"));
+        mUpdateButton.setVisible(true);
+        mUpdateRow.setVisible(true);
+        if (this.isDisplayable()) {
+            fitSize();
+        }
+    }
+
+    private void updateClicked(JFrame pOwner) {
+        UpdateCheck.Release lRelease = mUpdate;
+        if (lRelease == null || mUpdating) {
+            return;
+        }
+        if (!lRelease.getInstallable()) {
+            openPage(pOwner, lRelease.getPageUrl());
+            return;
+        }
+        if (!confirm(pOwner, Texts.format("update.confirm", lRelease.getVersion()), Texts.get("update.title"))) {
+            return;
+        }
+        mUpdating = true;
+        mUpdateButton.setVisible(false);
+        Thread lThread = new Thread(() -> {
+            try {
+                UpdateInstall.install(lRelease, pStep -> {
+                    String lKey = (pStep == UpdateInstall.Step.DOWNLOADING) ? "update.downloading" : "update.installing";
+                    SwingUtilities.invokeLater(() -> {
+                        mUpdateLabel.setText(Texts.format(lKey, lRelease.getVersion()));
+                        fitSize();
+                    });
+                    return kotlin.Unit.INSTANCE;
+                });
+                // the installer runs: it closes this server, then starts the new one
+            } catch (Exception e) {
+                System.out.println("update failed: " + e);
+                String lMessage = (e instanceof UpdateInstall.Failure)
+                        ? Texts.format(((UpdateInstall.Failure) e).getTextKey(), ((UpdateInstall.Failure) e).getDetail())
+                        : Texts.format("update.failedDownload", e.getMessage() != null ? e.getMessage() : e.toString());
+                SwingUtilities.invokeLater(() -> {
+                    mUpdating = false;
+                    showUpdate(lRelease);
+                    message(pOwner, lMessage, Texts.get("update.title"), JOptionPane.ERROR_MESSAGE);
+                });
+            }
+        }, "update install");
+        lThread.setDaemon(true);
+        lThread.start();
+    }
+
+    /** The release's page, in the browser; its address in a message if there is none. */
+    private static void openPage(java.awt.Component pOwner, String pUrl) {
+        try {
+            java.awt.Desktop.getDesktop().browse(java.net.URI.create(pUrl));
+        } catch (Exception e) {
+            JTextField lField = new JTextField(pUrl);
+            lField.setEditable(false);
+            lField.putClientProperty(LEFT_TO_RIGHT, Boolean.TRUE);
+            message(pOwner, lField, Texts.get("update.title"), JOptionPane.INFORMATION_MESSAGE);
+        }
     }
 
     private void changePassword(JFrame pOwner) {

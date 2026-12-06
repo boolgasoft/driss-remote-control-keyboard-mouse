@@ -48,6 +48,18 @@ public class AppTrayIcon
         // nothing shown for now
     }
 
+    /**
+     * A newer version, in a notification of the icon (Java's tray icon: Windows, macOS); a
+     * click on it opens the window, where "Install" is. Under GTK, the window says it alone.
+     */
+    public void notifyUpdate(String pVersion)
+    {
+        if (mAwtIcon != null) {
+            mAwtIcon.displayMessage(Texts.format("update.trayTitle", pVersion), Texts.get("update.trayText"),
+                    TrayIcon.MessageType.INFO);
+        }
+    }
+
     public void close()
     {
         if (mGtkIcon != null) {
@@ -74,6 +86,8 @@ public class AppTrayIcon
                 }
             }
         });
+        // a click on a notification of the icon (a newer version): the window
+        mAwtIcon.addActionListener(e -> App.showMenu());
         SystemTray.getSystemTray().add(mAwtIcon);
     }
 }
