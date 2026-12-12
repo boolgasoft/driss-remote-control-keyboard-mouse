@@ -36,11 +36,6 @@ mouse on that computer, the phone could not even update its server: update the s
 (on Windows, its window offers **Install**), and the banner then offers the app. Installed without the banner (another
 way, an earlier download), the app may be too new for a computer: it says so on connecting.
 
-To be told when a new release is out, add `https://github.com/boolgasoft/driss-remote-control-keyboard-mouse` to
-[Obtainium](https://github.com/ImranR98/Obtainium), a free app that follows the releases of
-a GitHub repository and installs their APK. Update the server too: the app and the server
-come from the same release.
-
 ## Add a computer
 
 Start the server on the computer first: its window shows the address to type.

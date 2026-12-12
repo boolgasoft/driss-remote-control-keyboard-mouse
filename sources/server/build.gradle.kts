@@ -316,7 +316,7 @@ val signServerPackages by tasks.registering {
         val lDir = providers.gradleProperty("packagesDir").map { file(it) }
             .getOrElse(layout.buildDirectory.dir("installer").get().asFile)
         val lPackages = lDir.listFiles { lFile ->
-            lFile.isFile && Regex("""DRISS-(setup-)?[\d.]+-.+\.(exe|zip|tar\.gz)""").matches(lFile.name)
+            lFile.isFile && Regex("""DRISS-server-[\d.]+-.+\.(exe|zip|tar\.gz)""").matches(lFile.name)
         }.orEmpty()
         if (lPackages.isEmpty()) {
             throw GradleException("no package to sign in $lDir")
