@@ -21,6 +21,8 @@ Java to install, and updates in one tap.
 - **Linux: type at the login screen**, the server running as a system service, before anyone
   logs in: for computers with no keyboard and no Bluetooth. After the encrypted connection,
   since the session password would travel through it.
+- **Windows: type at the login screen too**, and in administrator prompts (UAC) without running
+  the server as administrator: a system service, as remote-control tools do. After Linux.
 
 ## Later, maybe
 
