@@ -115,7 +115,8 @@ network you trust. See [Security](docs/security.md).
 - DRISS types through its server, which starts with the session: it cannot type in the BIOS, nor
   on the login screen.
 
-Details and workarounds: [Troubleshooting](docs/troubleshooting.md).
+Details and workarounds: [Troubleshooting](docs/troubleshooting.md). What is planned:
+[Roadmap](ROADMAP.md).
 
 ## Building
 

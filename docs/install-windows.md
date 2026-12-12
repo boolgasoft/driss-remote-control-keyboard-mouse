@@ -8,7 +8,7 @@ its x64 emulation). It brings its own Java: there is nothing to install first.
 
 ## 1. Install
 
-Download `DRISS-setup-<version>-windows-x64.exe` from the
+Download `DRISS-server-<version>-setup-win64.exe` from the
 [Releases](https://github.com/boolgasoft/driss-remote-control-keyboard-mouse/releases) page (the
 app on the phone must come from the same release), and run it.
 

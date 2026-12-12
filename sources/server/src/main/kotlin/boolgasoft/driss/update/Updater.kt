@@ -30,8 +30,8 @@ import kotlin.system.exitProcess
  */
 object Updater {
 
-    /** `DRISS-setup-2.1-windows-x64.exe`: the version is release.build. */
-    private val INSTALLER_NAME = Regex("""DRISS-setup-(\d+)\.(\d+)-windows-x64\.exe""")
+    /** `DRISS-server-2.2-setup-win64.exe`: the version is release.build. */
+    private val INSTALLER_NAME = Regex("""DRISS-server-(\d+)\.(\d+)-setup-win64\.exe""")
 
     /** Far above the installer's size (~25 MB): the file is read whole, to be checked. */
     private const val MAX_SIZE = 200L * 1024 * 1024

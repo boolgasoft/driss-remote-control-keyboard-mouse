@@ -254,7 +254,7 @@ fun findIscc(): String {
             "with -Pinnosetup.iscc=…")
 }
 
-/** build/installer/DRISS-setup-<version>-windows-x64.exe: the Windows installer (Inno Setup). */
+/** build/installer/DRISS-server-<version>-setup-win64.exe: the Windows installer (Inno Setup). */
 val windowsInstaller by tasks.registering(Exec::class) {
     group = "distribution"
     description = "Builds the Windows installer (Inno Setup) in build/installer."

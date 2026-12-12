@@ -120,7 +120,7 @@ object UpdateCheck {
         if (!lLatest.isNewerThan(App.VERSION)) {
             return null
         }
-        val lInstallerName = "DRISS-setup-${lLatest.tag}-windows-x64.exe"
+        val lInstallerName = "DRISS-server-${lLatest.tag}-setup-win64.exe"
         return Release(
             version = lLatest.tag,
             pageUrl = lLatest.pageUrl,

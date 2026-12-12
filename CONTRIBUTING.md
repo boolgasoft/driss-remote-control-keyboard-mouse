@@ -7,7 +7,8 @@ while.
 
 - **Small fixes** (a bug, a typo, a translation): a pull request is welcome directly.
 - **Anything else** (a feature, a change of behaviour, a refactoring): **open an issue first**,
-  so that we agree on it before you spend time on the code.
+  so that we agree on it before you spend time on the code. What is already planned:
+  [`ROADMAP.md`](ROADMAP.md).
 - **A security problem**: not in a public issue, see [`SECURITY.md`](SECURITY.md).
 - **The keyboard** (keys, layouts, the popup of variants) is Funcboard, a repository of its own:
   [boolgasoft/funcboard-android-keyboard-library](https://github.com/boolgasoft/funcboard-android-keyboard-library).
