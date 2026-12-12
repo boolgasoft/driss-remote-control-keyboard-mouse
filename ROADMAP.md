@@ -4,23 +4,18 @@ What is planned, in order, with no dates: DRISS is maintained on spare time, and
 change. An idea, or a wish for one of the items below: open an issue (see
 [`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
-## Next release: 2.2
+## Next
 
-- **Windows: the server becomes a real program**, with its own installer: no Java to install,
-  the firewall allows DRISS and nothing else, started at session opening if you want it, with
-  the rights you choose. macOS and Linux keep the zip for now: their packages come next.
-- **Updates in one tap**, on the phone and on Windows. Both check GitHub for a newer release
-  (this can be turned off). The app never offers a version that could no longer talk to one of
-  your computers: it asks to update their server first, since the phone may be their only
-  keyboard and mouse.
-- **Vibration length in the settings**, for the keyboard and the touchpad: some phones do not
-  let a short vibration be felt.
-
-## Then
+The server becomes a real program on macOS and Linux too, as it is on Windows since 2.2: no
+Java to install, and updates in one tap.
 
 - **macOS: `DRISS.app`**, with updates in one tap, if the Accessibility permission survives
   them.
-- **Linux: a package in `/opt/driss`**, x64 and arm64 (Raspberry Pi), with updates in one tap.
+- **Linux: an installer run with `sudo`**, x64 and arm64 (Raspberry Pi), that also gives access
+  to `/dev/uinput`; DRISS itself is installed in your home folder, with updates in one tap.
+
+## Then
+
 - **An encrypted connection** between the app and the server: today it travels in clear, the
   password included (see [Security](docs/security.md)). Decided; how is still to be designed.
 
