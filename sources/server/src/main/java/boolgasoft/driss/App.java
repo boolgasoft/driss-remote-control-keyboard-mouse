@@ -47,6 +47,16 @@ public class App {
         // the look first: the texts given to Swing come after it, and stay
         boolgasoft.driss.ui.ServerParams.installLook();
         boolgasoft.driss.ui.Texts.installDefaults();
+        // macOS, DRISS.app: the start with the session, asked at the first launch (before the
+        // window, whose box shows the answer); then the Accessibility permission, if missing
+        boolgasoft.driss.tools.MacSetup.atLaunch(
+                () -> mPreferences.getBoolean("macSessionAsked", false),
+                () -> {
+                    boolean lStart = StartupWarning.ask(Texts.get("mac.askStartWithSession"));
+                    mPreferences.putBoolean("macSessionAsked", true);
+                    return lStart;
+                });
+        boolgasoft.driss.tools.MacSetup.requestAccessibility();
         mMenuFrame = new ServerParams();
 
         try {
@@ -184,7 +194,20 @@ public class App {
         // one server per user, checked before the log and the input device are touched: a
         // second one says so and stops (autostart, then a launch by hand); after 10 s
         // without a click too, in case nobody is there to read it
-        if (!SingleInstance.acquire()) {
+        // macOS, DRISS.app: the server of the zip, started with the session, stopped first (it
+        // holds the same lock), and its LaunchAgent removed
+        boolean lOldServer = boolgasoft.driss.tools.MacSetup.removeOldServer();
+        boolean lAlone = SingleInstance.acquire();
+        // the server just stopped may hold the lock a moment more
+        for (int i = 0; !lAlone && lOldServer && i < 20; i++) {
+            try {
+                Thread.sleep(250);
+            } catch (InterruptedException e) {
+                break;
+            }
+            lAlone = SingleInstance.acquire();
+        }
+        if (!lAlone) {
             ServerParams.installLook();
             Texts.installDefaults();
             StartupWarning.show(Texts.get("server.alreadyRunning"), 10_000);

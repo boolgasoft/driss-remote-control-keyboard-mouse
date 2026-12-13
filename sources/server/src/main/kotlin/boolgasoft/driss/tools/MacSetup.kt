@@ -1,0 +1,168 @@
+package boolgasoft.driss.tools
+
+import com.sun.jna.Library
+import com.sun.jna.Native
+import com.sun.jna.NativeLibrary
+import com.sun.jna.platform.mac.CoreFoundation
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/**
+ * The setting up of DRISS.app on macOS, by the app itself: there is no installer, the app is
+ * dragged into Applications. Nothing is done when the server is not that app (java -jar).
+ *
+ * - The server of the zip (java -jar .../driss.jar), started with the session by the LaunchAgent
+ *   drissserver.plist the former docs had written: stopped and that file removed, before the
+ *   app checks that it is the only server (that server holds the same lock).
+ * - The start with the session: a LaunchAgent of our own, which starts the app; asked once, at
+ *   the first launch, then changed in the server's window. Its path follows the app, if it moved.
+ * - The Accessibility permission: asked through macOS's own dialog, which also adds DRISS to
+ *   the list in System Settings, unticked.
+ */
+object MacSetup {
+
+    /** The label of our LaunchAgent: the app's identifier. */
+    private const val LABEL = "boolgasoft.driss"
+
+    /** The LaunchAgent of the former docs, which started java -jar .../driss.jar. */
+    private val OLD_AGENT = File(System.getProperty("user.home"), "Library/LaunchAgents/drissserver.plist")
+
+    private val AGENT = File(System.getProperty("user.home"), "Library/LaunchAgents/$LABEL.plist")
+
+    /** The launcher of DRISS.app (…/DRISS.app/Contents/MacOS/DRISS), or null when not the app. */
+    @JvmStatic
+    fun appLauncher(): String? {
+        if (!System.getProperty("os.name", "").startsWith("Mac")) return null
+        val lLauncher = System.getProperty("jpackage.app-path") ?: return null
+        return if (lLauncher.contains(".app/Contents/MacOS/")) lLauncher else null
+    }
+
+    @JvmStatic
+    fun isApp(): Boolean = appLauncher() != null
+
+    // ---- the server of the zip ----------------------------------------------------------
+
+    /**
+     * Stops the server of the zip and removes its LaunchAgent; true when one was found. Before
+     * SingleInstance: a server of the zip running holds the same lock.
+     */
+    @JvmStatic
+    fun removeOldServer(): Boolean {
+        if (!isApp() || !OLD_AGENT.isFile) return false
+        if (!OLD_AGENT.readText().contains("driss.jar")) return false
+        // bootout stops the server it started, then forgets the agent
+        run("launchctl", "bootout", "gui/${uid()}", OLD_AGENT.path)
+        if (OLD_AGENT.delete()) {
+            println("macOS: the server of the zip, started with the session, replaced by DRISS.app"
+                + " (${OLD_AGENT.path} removed)")
+        }
+        return true
+    }
+
+    // ---- the start with the session -------------------------------------------------------
+
+    @JvmStatic
+    fun startsWithSession(): Boolean = AGENT.isFile
+
+    /** Writes or removes our LaunchAgent; read by launchd at the next login. */
+    @JvmStatic
+    fun setStartsWithSession(start: Boolean) {
+        val lLauncher = appLauncher() ?: return
+        if (start) {
+            AGENT.parentFile.mkdirs()
+            AGENT.writeText(agentText(lLauncher))
+        } else {
+            AGENT.delete()
+        }
+    }
+
+    /**
+     * At each launch of the app: the question, once (preference [asked]); and our LaunchAgent
+     * pointed at this app again, if it moved since.
+     */
+    @JvmStatic
+    fun atLaunch(asked: () -> Boolean, ask: () -> Boolean) {
+        val lLauncher = appLauncher() ?: return
+        if (!asked()) {
+            setStartsWithSession(ask())
+        } else if (AGENT.isFile && AGENT.readText() != agentText(lLauncher)) {
+            AGENT.writeText(agentText(lLauncher))
+        }
+    }
+
+    private fun agentText(launcher: String): String {
+        fun xml(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        return """
+            |<?xml version="1.0" encoding="UTF-8"?>
+            |<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+            |<plist version="1.0">
+            |<dict>
+            |    <key>Label</key>
+            |    <string>$LABEL</string>
+            |    <key>ProgramArguments</key>
+            |    <array>
+            |        <string>${xml(launcher)}</string>
+            |    </array>
+            |    <key>RunAtLoad</key>
+            |    <true/>
+            |</dict>
+            |</plist>
+            |""".trimMargin()
+    }
+
+    // ---- the Accessibility permission -----------------------------------------------------
+
+    private interface ApplicationServices : Library {
+        fun AXIsProcessTrusted(): Byte
+        fun AXIsProcessTrustedWithOptions(options: CoreFoundation.CFTypeRef): Byte
+
+        companion object {
+            val INSTANCE: ApplicationServices = Native.load("ApplicationServices", ApplicationServices::class.java)
+        }
+    }
+
+    @JvmStatic
+    fun isTrusted(): Boolean = ApplicationServices.INSTANCE.AXIsProcessTrusted().toInt() != 0
+
+    /**
+     * When the permission is missing: macOS's dialog, which offers to open System Settings and
+     * puts DRISS in the list (the user ticks it); then, in the log, the moment it is given.
+     * The app only: started from a terminal, the permission goes to the terminal.
+     */
+    @JvmStatic
+    fun requestAccessibility() {
+        if (!isApp() || isTrusted()) return
+        val lPrompt = CoreFoundation.CFStringRef(NativeLibrary.getInstance("ApplicationServices")
+            .getGlobalVariableAddress("kAXTrustedCheckOptionPrompt").getPointer(0))
+        val lTrue = CoreFoundation.CFTypeRef(NativeLibrary.getInstance("CoreFoundation")
+            .getGlobalVariableAddress("kCFBooleanTrue").getPointer(0))
+        val lOptions = CoreFoundation.INSTANCE.CFDictionaryCreateMutable(null, CoreFoundation.CFIndex(1), null, null)
+        try {
+            lOptions.setValue(lPrompt, lTrue)
+            ApplicationServices.INSTANCE.AXIsProcessTrustedWithOptions(lOptions)
+        } finally {
+            CoreFoundation.INSTANCE.CFRelease(lOptions)
+        }
+        Thread({
+            while (!isTrusted()) {
+                Thread.sleep(2000)
+            }
+            println("macOS: the Accessibility permission is given")
+        }, "accessibility").apply { isDaemon = true }.start()
+    }
+
+    // ---- helpers ------------------------------------------------------------------------
+
+    private fun uid(): String = run("id", "-u").trim()
+
+    /** Runs a command, waits up to 10 s; its output, or "" if it failed. */
+    private fun run(vararg command: String): String = try {
+        val lProcess = ProcessBuilder(*command).redirectErrorStream(true).start()
+        val lOutput = lProcess.inputStream.bufferedReader().readText()
+        lProcess.waitFor(10, TimeUnit.SECONDS)
+        lOutput
+    } catch (e: Exception) {
+        println("macOS: ${command.joinToString(" ")} failed: $e")
+        ""
+    }
+}

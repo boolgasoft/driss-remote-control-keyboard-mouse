@@ -31,6 +31,33 @@ object StartupWarning {
         }
     }
 
+    /**
+     * A yes/no question at startup, before any window; true for yes. From any thread. On macOS,
+     * the app is brought to the front first: an app of the menu bar is never active by itself.
+     */
+    @JvmStatic
+    fun ask(text: String): Boolean {
+        var lYes = false
+        val lAsk = Runnable {
+            if (java.awt.Desktop.isDesktopSupported() &&
+                java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.APP_REQUEST_FOREGROUND)) {
+                java.awt.Desktop.getDesktop().requestForeground(true)
+            }
+            val lPane = JOptionPane(text, JOptionPane.QUESTION_MESSAGE, JOptionPane.YES_NO_OPTION)
+            val lDialog = ServerParams.dialogOf(null, lPane, App.getLongName())
+            lDialog.isAlwaysOnTop = true
+            lDialog.isVisible = true
+            lDialog.dispose()
+            lYes = lPane.value == JOptionPane.YES_OPTION
+        }
+        if (SwingUtilities.isEventDispatchThread()) {
+            lAsk.run()
+        } else {
+            SwingUtilities.invokeAndWait(lAsk)
+        }
+        return lYes
+    }
+
     private fun showPlain(text: String) {
         val lDialog = ServerParams.dialogOf(null, JOptionPane(text, JOptionPane.WARNING_MESSAGE),
             App.getLongName())

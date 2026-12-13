@@ -131,8 +131,9 @@ final class MacEvents {
         try {
             if (ApplicationServices.INSTANCE.AXIsProcessTrusted() == 0) {
                 System.out.println("macOS: the Accessibility permission is missing, keys and mouse will"
-                        + " do nothing -- System Settings > Privacy & Security > Accessibility: allow"
-                        + " java (or the terminal it was started from), then restart the server"
+                        + " do nothing -- System Settings > Privacy & Security > Accessibility: allow "
+                        + (boolgasoft.driss.tools.MacSetup.isApp() ? "DRISS"
+                                : "java (or the terminal it was started from), then restart the server")
                         + " (see https://github.com/boolgasoft/driss-remote-control-keyboard-mouse/blob/main/docs/install-macos.md)");
             }
         } catch (Throwable e) {

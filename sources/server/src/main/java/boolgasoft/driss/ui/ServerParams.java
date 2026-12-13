@@ -214,6 +214,14 @@ public class ServerParams extends JFrame {
         JCheckBox lCheckUpdates = new JCheckBox(Texts.get("update.check"), UpdateCheck.isEnabled());
         lCheckUpdates.addItemListener(e -> UpdateCheck.setEnabled(lCheckUpdates.isSelected()));
         lBody.add(left(lCheckUpdates));
+        // macOS, DRISS.app: no installer to ask it, the app's LaunchAgent (MacSetup)
+        if (boolgasoft.driss.tools.MacSetup.isApp()) {
+            JCheckBox lSession = new JCheckBox(Texts.get("mac.startWithSession"),
+                    boolgasoft.driss.tools.MacSetup.startsWithSession());
+            lSession.addItemListener(e ->
+                    boolgasoft.driss.tools.MacSetup.setStartsWithSession(lSession.isSelected()));
+            lBody.add(left(lSession));
+        }
         this.add(lBody, BorderLayout.CENTER);
 
         //----------------------------------------------------------------------------
