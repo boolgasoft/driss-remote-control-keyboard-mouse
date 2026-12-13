@@ -18,7 +18,9 @@ Java to install, and updates in one tap.
 ## Then
 
 - **An encrypted connection** between the app and the server: today it travels in clear, the
-  password included (see [Security](docs/security.md)). Decided; how is still to be designed.
+  password included (see [Security](docs/security.md)). With it, **device pairing** in place
+  of the password: the first time a phone connects, the computer shows a code, typed on the
+  phone; each device is then recognized by its own key.
 - **Linux: type at the login screen**, the server running as a system service, before anyone
   logs in: for computers with no keyboard and no Bluetooth. After the encrypted connection,
   since the session password would travel through it.
