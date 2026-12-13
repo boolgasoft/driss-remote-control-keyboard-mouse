@@ -216,7 +216,7 @@ write_menu_entry() {
 Type=Application
 Name=DRISS
 Comment=DRISS server: your phone as the keyboard and mouse of this computer
-Exec=$APP/bin/DRISS
+Exec=$APP/start.sh
 Icon=$APP/lib/DRISS.png
 Terminal=false
 Categories=Utility;
@@ -255,7 +255,7 @@ write_autostart() {
 Type=Application
 Name=DRISS
 Comment=DRISS server
-Exec=$APP/bin/DRISS
+Exec=$APP/start.sh
 Icon=$APP/lib/DRISS.png
 Terminal=false
 X-GNOME-Autostart-enabled=true
@@ -348,18 +348,15 @@ if ask "Start DRISS each time $user logs in?" y; then write_autostart; fi
 say ""
 say "DRISS $VERSION is installed. To uninstall it: sudo sh $APP/uninstall.sh"
 # runuser reads the user's groups again: a server started here has uinput at once, even in a
-# session opened before the user was added to it (whose own programs do not, until the next one)
+# session opened before the user was added to it (whose own programs do not, until the next
+# one, and not even then while another session of the user stays open: start.sh makes up for it)
 if start_server; then
     say "DRISS is started in the session of $user."
-    if [ "$relogin" = 1 ]; then
-        say "If you quit it, log out and back in (or restart the computer) before starting it again"
-        say "from the applications' menu: the access to /dev/uinput applies to the next sessions."
-    fi
-elif [ "$relogin" = 1 ]; then
-    say "Log out and back in (or restart the computer) for the access to /dev/uinput to apply,"
-    say "then start DRISS from the applications' menu."
 else
     say "Start DRISS from the applications' menu."
+fi
+if [ "$relogin" = 1 ]; then
+    say "DRISS has the access to /dev/uinput; other programs of $user, after the computer restarts."
 fi
 exit 0
 # shellcheck disable=SC2317 # the mark of the payload, after exit: never run

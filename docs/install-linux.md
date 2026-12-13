@@ -20,9 +20,9 @@ sudo sh DRISS-server-<version>-linux-<arch>.run
 
 It asks one question: start DRISS each time you log in. Then it starts DRISS in your session,
 from a terminal of the session as from `ssh`. When it has just given you access to
-`/dev/uinput`, that access applies to DRISS started by the installer at once, but to what you
-start yourself only from the next session: if you quit DRISS, **log out and back in** (or
-restart the computer) before starting it again from the applications' menu.
+`/dev/uinput`, DRISS has it at once, started by the installer, from the menu or with the
+session; your other programs, after the computer restarts (logging out is not enough while
+another session of yours stays open, an `ssh` one for instance).
 
 No Java to install: DRISS brings its own.
 
@@ -134,8 +134,8 @@ echo 'KERNEL=="uinput", SUBSYSTEM=="misc", GROUP="uinput", MODE="0660", OPTIONS+
 sudo groupadd -f uinput && sudo usermod -aG uinput "$USER"
 ```
 
-Then **restart the computer** (`sudo reboot`), or at least log out and in again, for the group
-to apply.
+Then **restart the computer** (`sudo reboot`) for the group to apply: logging out and in again
+is not enough while another session of yours stays open (`ssh`, for instance).
 Check:
 
 ```bash
