@@ -100,6 +100,12 @@ public class App {
         mMenuFrame.refresh();
         mMenuFrame.setState(Frame.NORMAL);
         mMenuFrame.setVisible(true);
+        // macOS: an app of the menu bar (LSUIElement) is never the active app by itself, and
+        // toFront() does not pass the active one: the window stayed behind it. Activate first.
+        if (java.awt.Desktop.isDesktopSupported()
+                && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.APP_REQUEST_FOREGROUND)) {
+            java.awt.Desktop.getDesktop().requestForeground(true);
+        }
         mMenuFrame.toFront();
         mMenuFrame.requestFocus();
     }

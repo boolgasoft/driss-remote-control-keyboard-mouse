@@ -3,7 +3,9 @@
 # (the update signature, Ed25519: the CI holds no secret) and attached to the release.
 #
 # Started by hand (Actions > Server packages > Run workflow), or by a release tag ("2.2"), which
-# must then match the version of gradle.properties. Windows and Linux (x64, arm64); macOS to come.
+# must then match the version of gradle.properties. Windows, Linux and macOS (x64, arm64).
+# The macOS zips are signed ad hoc only: they are signed again here, with our certificate,
+# before the update signature.
 name: Server packages
 
 on:
@@ -72,14 +74,54 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      # The installer's scripts: POSIX sh only (sh is dash on Debian). Once is enough.
+      # The scripts of the packages: POSIX sh only (sh is dash on Debian). Once is enough.
       - if: matrix.arch == 'x64'
-        run: shellcheck -s sh sources/server/packaging/linux/*.sh
+        run: shellcheck -s sh sources/server/packaging/linux/*.sh sources/server/packaging/macos/*.sh
       # Funcboard as published (JitPack): there is no funcboard folder next to this repository.
       - run: ./gradlew :server:linuxInstaller -Pfuncboard.published=true
       - uses: actions/upload-artifact@v7
         with:
           name: driss-server-linux-${{ matrix.arch }}
           path: sources/server/build/installer/*.run
+          if-no-files-found: error
+          retention-days: 30
+
+  macos:
+    strategy:
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: x64
+          # macos-15 (arm64) got no machine twice; macos-14 is retired
+          - runner: macos-26
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      # A release tag names the version the packages carry: a mismatch stops here.
+      - if: github.ref_type == 'tag'
+        run: |
+          version="$(sed -n 's/^driss.release=//p' gradle.properties).$(sed -n 's/^driss.build=//p' gradle.properties)"
+          if [ "$version" != '${{ github.ref_name }}' ]; then
+            echo "tag ${{ github.ref_name }} but gradle.properties says $version"
+            exit 1
+          fi
+      # Gradle and jpackage run on a JDK 21 (its runtime, reduced by jlink, is the one installed).
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      # Funcboard as published (JitPack): there is no funcboard folder next to this repository.
+      - run: ./gradlew :server:macApp -Pfuncboard.published=true
+      # The identifier macOS ties the Accessibility permission to: it must stay boolgasoft.driss.
+      - run: codesign -dv sources/server/build/jpackage/DRISS.app 2>&1 | grep -x 'Identifier=boolgasoft.driss'
+      # The app starts on this processor: its launcher, its Java and the jar (arm64 is tried
+      # nowhere else).
+      - run: sources/server/build/jpackage/DRISS.app/Contents/MacOS/DRISS --version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: driss-server-macos-${{ matrix.arch }}
+          path: sources/server/build/installer/*.zip
           if-no-files-found: error
           retention-days: 30

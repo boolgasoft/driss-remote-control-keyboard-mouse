@@ -206,7 +206,7 @@ val appImage by tasks.registering(Exec::class) {
     val lJdk = packagingJdk
     val lIcon = when {
         onWindows -> file("packaging/windows/driss.ico")
-        onMac -> null
+        onMac -> file("packaging/macos/driss.icns")
         // lib/DRISS.png in the image: the icon of the menu entry
         else -> file("packaging/linux/driss.png")
     }
@@ -233,6 +233,11 @@ val appImage by tasks.registering(Exec::class) {
         "--dest", lDest.get().asFile.path,
     )
     lIcon?.let { args("--icon", it.path) }
+    if (onMac) {
+        // The identifier is part of the app's designated requirement, to which macOS ties the
+        // Accessibility permission: it must never change (see macApp).
+        args("--mac-package-identifier", "boolgasoft.driss", "--mac-package-name", "DRISS")
+    }
     if (!onWindows && !onMac) {
         // the application's name under X11, see ServerParams (the jar's manifest only counts
         // for "java -jar")
@@ -297,8 +302,8 @@ val windowsInstaller by tasks.registering(Exec::class) {
 // (drissUpdateKeystore, drissUpdateKeystorePassword): a PKCS12 keystore with the alias
 // driss-update. The CI holds no secret: packages are signed here, before going to a Release.
 
-/** linux-x64 or linux-arm64: the processor this build runs on, as the package names it. */
-private val linuxArch = when (System.getProperty("os.arch")) {
+/** x64 or arm64: the processor this build runs on, as the package names it. */
+private val packageArch = when (System.getProperty("os.arch")) {
     "amd64", "x86_64" -> "x64"
     "aarch64", "arm64" -> "arm64"
     else -> System.getProperty("os.arch")
@@ -324,15 +329,103 @@ val linuxInstaller by tasks.registering(Exec::class) {
     }
     commandLine(
         "sh", File(lPackaging, "make-run.sh").path,
-        lImage.get().asFile.path, lPackaging.path, publicVersion, linuxArch,
-        lOut.get().file("DRISS-server-$publicVersion-linux-$linuxArch.run").asFile.path,
+        lImage.get().asFile.path, lPackaging.path, publicVersion, packageArch,
+        lOut.get().file("DRISS-server-$publicVersion-linux-$packageArch.run").asFile.path,
+    )
+}
+
+/**
+ * build/installer/DRISS-server-<version>-macos-<arch>.zip: DRISS.app, an app of the menu bar
+ * (LSUIElement), zipped by ditto, to be dragged into Applications (packaging/macos/make-zip.sh).
+ * Signed ad hoc only: before a Release, it is signed again here with our self-signed
+ * certificate, always the same one, so that macOS keeps the Accessibility permission across
+ * updates (signMacApps).
+ */
+val macApp by tasks.registering(Exec::class) {
+    group = "distribution"
+    description = "Zips DRISS.app (macOS) in build/installer."
+    onlyIf("macOS only") { onMac }
+    dependsOn(appImage)
+    val lApp = layout.buildDirectory.dir("jpackage/DRISS.app")
+    val lScript = file("packaging/macos/make-zip.sh")
+    val lOut = layout.buildDirectory.dir("installer")
+    inputs.dir(lApp)
+    inputs.file(lScript)
+    outputs.dir(lOut)
+    doFirst {
+        lOut.get().asFile.deleteRecursively()
+        lOut.get().asFile.mkdirs()
+    }
+    commandLine(
+        "sh", lScript.path, lApp.get().asFile.path,
+        lOut.get().file("DRISS-server-$publicVersion-macos-$packageArch.zip").asFile.path,
     )
 }
 
 /** Signs every package in build/installer (or in -PpackagesDir=…): writes <file>.sig. */
+/**
+ * The hash of our macOS signing certificate, as the designated requirement of DRISS.app names it
+ * (certificate root = H"..."): macOS ties the Accessibility permission to it. Another
+ * certificate would make every Mac lose that permission at the next update: signMacApps
+ * refuses to sign with one.
+ */
+private val macCertificateRoot = "c3c482f6a02b3a94c2415f86ffa800c08333822b"
+
+/**
+ * Signs DRISS.app, in each DRISS-server-<version>-macos-<arch>.zip of build/installer (or of
+ * -PpackagesDir=…), with our self-signed certificate (packaging/macos/sign-app.sh, rcodesign).
+ * From local.properties: drissRcodesign (rcodesign for Linux), drissMacosCertificate (.p12),
+ * drissMacosCertificatePassword. On Windows, through WSL: the zip cannot be unpacked on
+ * Windows without losing the app's symbolic links and modes. Run by signServerPackages first.
+ */
+val signMacApps by tasks.registering {
+    group = "distribution"
+    description = "Signs DRISS.app in the macOS zips (rcodesign, certificate from local.properties)."
+    doLast {
+        val lDir = providers.gradleProperty("packagesDir").map { file(it) }
+            .getOrElse(layout.buildDirectory.dir("installer").get().asFile)
+        val lZips = lDir.listFiles { lFile ->
+            lFile.isFile && Regex("""DRISS-server-[\d.]+-macos-.+\.zip""").matches(lFile.name)
+        }.orEmpty()
+        if (lZips.isEmpty()) return@doLast
+        val lLocal = Properties().apply {
+            val lFile = rootProject.file("local.properties")
+            if (lFile.isFile) lFile.inputStream().use { load(it) }
+        }
+        fun local(aName: String) = lLocal.getProperty(aName)
+            ?: throw GradleException("no $aName in local.properties")
+        val lRcodesign = file(local("drissRcodesign"))
+        val lCertificate = file(local("drissMacosCertificate"))
+        val lPassword = local("drissMacosCertificatePassword")
+        val lScript = file("packaging/macos/sign-app.sh")
+        // C:\a\b -> /mnt/c/a/b, for WSL
+        fun linuxPath(aFile: File): String = if (!onWindows) aFile.absolutePath else
+            "/mnt/" + aFile.absolutePath[0].lowercaseChar() + aFile.absolutePath.substring(2).replace('\\', '/')
+        for (lZip in lZips) {
+            val lCommand = listOf(
+                "sh", linuxPath(lScript), linuxPath(lRcodesign), linuxPath(lCertificate),
+                macCertificateRoot, linuxPath(lZip),
+            )
+            val lProcess = ProcessBuilder(if (onWindows) listOf("wsl.exe", "--exec") + lCommand else lCommand)
+                .inheritIO()
+                .apply {
+                    environment()["DRISS_P12_PASSWORD"] = lPassword
+                    // the variable goes through to WSL
+                    if (onWindows) environment()["WSLENV"] = "DRISS_P12_PASSWORD"
+                }
+                .start()
+            if (lProcess.waitFor() != 0) {
+                throw GradleException("${lZip.name} could not be signed for macOS")
+            }
+        }
+    }
+}
+
 val signServerPackages by tasks.registering {
     group = "distribution"
     description = "Signs the server packages (Ed25519, key from local.properties): writes <file>.sig."
+    // the macOS zips first: the update signature covers the zip as it will be published
+    dependsOn(signMacApps)
     doLast {
         val lLocal = Properties().apply {
             val lFile = rootProject.file("local.properties")
