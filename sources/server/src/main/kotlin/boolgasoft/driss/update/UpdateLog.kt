@@ -6,7 +6,9 @@ import java.io.RandomAccessFile
 
 /**
  * Copies into the server's log (driss.log) what `DRISS.exe --update` wrote in
- * `<app>\update\update.log`: one log to read, to save and to send, the update included.
+ * `<app>\update\update.log` (Windows), or the service driss-update in
+ * `/var/lib/driss/update.log` (Linux): one log to read, to save and to send, the update
+ * included.
  *
  * Read by the server, with the rights of the user (who may read Program Files), and never
  * the other way round: the updater runs elevated, and must not write into driss.log, in a
@@ -23,10 +25,13 @@ object UpdateLog {
     /** Far above what a few attempts write: a bigger file is not ours to copy whole. */
     private const val MAX_COPY = 64L * 1024
 
-    /** `<app>\update\update.log` of the installed program; null elsewhere (development). */
-    private fun file(): File? =
-        System.getProperty("jpackage.app-path")
+    /** The updater's log of the installed program; null elsewhere (development). */
+    private fun file(): File? = when {
+        !ServerPackage.isInstalled() -> null
+        ServerPackage.isLinux() -> File(ServerPackage.LINUX_STATE, "update.log")
+        else -> System.getProperty("jpackage.app-path")
             ?.let { File(File(it).absoluteFile.parentFile, "update${File.separator}update.log") }
+    }
 
     /** The lines copied this time (empty: nothing new), for whoever waits for the task. */
     @JvmStatic

@@ -2,7 +2,6 @@ package boolgasoft.driss.update
 
 import boolgasoft.driss.App
 import boolgasoft.driss.release.Release as GitHubRelease
-import boolgasoft.driss.tools.Environnment
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -30,7 +29,7 @@ object UpdateCheck {
     @Volatile
     private var mLatestJson: String? = null
 
-    /** A newer release: its page, and on Windows its installer and the signature of it. */
+    /** A newer release: its page, and the package of this system and its signature, if any. */
     class Release(
         val version: String,
         val pageUrl: String,
@@ -39,8 +38,7 @@ object UpdateCheck {
     ) {
         /** The installed program, and the release has both files for it: "Install". */
         val installable: Boolean
-            get() = installer != null && signature != null && Environnment.isWindows()
-                    && System.getProperty("jpackage.app-path") != null
+            get() = installer != null && signature != null && ServerPackage.isInstalled()
     }
 
     class Asset(val name: String, val url: String, val size: Long)
@@ -120,12 +118,12 @@ object UpdateCheck {
         if (!lLatest.isNewerThan(App.VERSION)) {
             return null
         }
-        val lInstallerName = "DRISS-server-${lLatest.tag}-setup-win64.exe"
+        val lInstallerName = ServerPackage.name(lLatest.tag)
         return Release(
             version = lLatest.tag,
             pageUrl = lLatest.pageUrl,
-            installer = lLatest.asset(lInstallerName)?.let { Asset(it.name, it.url, it.size) },
-            signature = lLatest.asset("$lInstallerName.sig")?.let { Asset(it.name, it.url, it.size) },
+            installer = lInstallerName?.let { lLatest.asset(it) }?.let { Asset(it.name, it.url, it.size) },
+            signature = lInstallerName?.let { lLatest.asset("$it.sig") }?.let { Asset(it.name, it.url, it.size) },
         )
     }
 

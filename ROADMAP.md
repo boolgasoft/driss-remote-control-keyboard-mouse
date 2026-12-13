@@ -12,7 +12,8 @@ Java to install, and updates in one tap.
 - **macOS: `DRISS.app`**, with updates in one tap, if the Accessibility permission survives
   them.
 - **Linux: an installer run with `sudo`**, x64 and arm64 (Raspberry Pi), that also gives access
-  to `/dev/uinput`; DRISS itself is installed in your home folder, with updates in one tap.
+  to `/dev/uinput`; the server runs with your rights, never as root, and updates itself in one
+  tap without a password.
 
 ## Then
 

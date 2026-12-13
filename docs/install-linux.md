@@ -3,7 +3,91 @@
 The DRISS server runs on the computer you want to drive. On Linux, it types and moves the mouse
 through the kernel (`/dev/uinput`): it works under X11 and Wayland alike, on any desktop.
 
-## 1. Java
+## With the installer
+
+For a 64-bit system: a PC (`x64`), or an `arm64` computer such as a Raspberry Pi 3, 4 or 5 with
+the 64-bit Raspberry Pi OS. `uname -m` tells which: `x86_64` is `x64`, `aarch64` is `arm64`.
+Another answer (`armv7l`: the 32-bit Raspberry Pi OS): see [Without the installer](#without-the-installer)
+below.
+
+Download `DRISS-server-<version>-linux-<arch>.run` from the
+[Releases](https://github.com/boolgasoft/driss-remote-control-keyboard-mouse/releases) page (the app on the phone must come
+from the same release), then, in a terminal, in the folder where it is:
+
+```bash
+sudo sh DRISS-server-<version>-linux-<arch>.run
+```
+
+It asks one question: start DRISS each time you log in. Then it starts DRISS in your session,
+from a terminal of the session as from `ssh`. When it has just given you access to
+`/dev/uinput`, that access applies to DRISS started by the installer at once, but to what you
+start yourself only from the next session: if you quit DRISS, **log out and back in** (or
+restart the computer) before starting it again from the applications' menu.
+
+No Java to install: DRISS brings its own.
+
+### What it does
+
+- **The program in `/opt/driss`**, which only root may change. The server itself runs **with
+  your rights, never as root**: it needs no more, since `/dev/uinput` reaches every window of
+  your session, those run with `sudo` included.
+- **An entry in the applications' menu**, for every user.
+- **Access to `/dev/uinput`** for you, when you do not have it yet (by default only root has
+  it): the `uinput` module loaded at startup, a rule giving the device to a group `uinput`, and
+  you in that group. Nothing is changed when you already have access, nor a rule already there.
+  Before you install: [what this right means](#what-the-access-to-devuinput-means).
+- **The firewall**, only if one is active: the port 64788/tcp opened with `ufw` (Debian,
+  Ubuntu), or with `firewalld` (Fedora; not tried yet).
+- **The start with your session**, if you answered yes: `~/.config/autostart/driss.desktop`,
+  which every desktop follows (GNOME, LXDE, XFCE…), so DRISS starts whichever you pick at login.
+  It replaces the start of a server installed from the zip.
+  The start of a server installed earlier from the zip is replaced.
+- **The updates in one tap** (below): a folder `/var/lib/driss` and a systemd service,
+  `driss-update`.
+
+What it adds to the system (the access to `/dev/uinput`, the firewall's rule) is listed in
+`/var/lib/driss/added`: the uninstaller offers to remove exactly that.
+
+### Updates
+
+The server checks GitHub for a newer release, at startup then once a day (untick **Check for
+updates** in its window to be told nothing). When there is one, its window offers **Install**:
+no password asked. The server downloads the new installer and hands it to the service
+`driss-update`, which runs as root and installs it **only if it is signed with the DRISS key
+and newer** than the installed version; if the new version does not start, the former one is
+kept. The server then starts again by itself. What happened is in
+`/var/lib/driss/update.log`, and in the server's log.
+
+Installing a newer `.run` by hand does the same, and keeps your choices.
+
+### Uninstalling
+
+```bash
+sudo sh /opt/driss/uninstall.sh
+```
+
+It removes the program, its menu entry, its updates and the start with the session (of every
+user). Then it asks whether to remove the access to `/dev/uinput` and the firewall's rule that
+the installer added: other programs, or DRISS for another user of the computer, may need them.
+
+### What the access to `/dev/uinput` means
+
+Members of the `uinput` group can create a virtual keyboard and mouse. That is what DRISS needs,
+but the right is yours, not DRISS's: **any program you run** gets it too, and could type in any
+window, a terminal where you ran `sudo` included. It does **not** let a program read what you
+type, nor become root. ydotool, Steam Input or input-remapper ask for the same access. The DRISS
+server opens that to the network: change its password (see [Security](security.md)).
+
+**GNOME has no notification area**: the server then runs without an icon. Its window opens from
+the app, once connected (menu ⋮ > Bring server to front).
+
+## Without the installer
+
+On another processor (the 32-bit Raspberry Pi OS, `armv7l`), or to run DRISS without installing
+it: the zip `driss-server-<version>.zip`, which runs on any Linux with Java. No updates in one
+tap: the server's window shows a new release, and a link to its page.
+
+### 1. Java
 
 The server needs **Java 17 or later**. Check:
 
@@ -18,7 +102,7 @@ Debian, Ubuntu and Raspberry Pi OS:
 sudo apt install default-jre
 ```
 
-## 2. The server
+### 2. The server
 
 Download `driss-server-<version>.zip` from the
 [Releases](https://github.com/boolgasoft/driss-remote-control-keyboard-mouse/releases) page (the app on the phone must come
@@ -31,7 +115,7 @@ mv driss-server-<version> ~/driss
 
 Keep the folder as it is: `driss.jar` needs `lib/` next to it.
 
-## 3. Access to `/dev/uinput`
+### 3. Access to `/dev/uinput`
 
 By default, only root can open `/dev/uinput`. Without access, the server starts but **types
 nothing and does not move the mouse**; its log (button **Log** in its window) says so.
@@ -78,7 +162,7 @@ Things to know:
 Anyone who can write to `/dev/uinput` can type anything in any session, and the DRISS server
 opens that to the network: change its password (see [Security](security.md)).
 
-### Undoing it
+#### Undoing it
 
 ```bash
 sudo gpasswd -d "$USER" uinput
@@ -88,7 +172,7 @@ sudo groupdel uinput
 
 Then restart the computer: `sudo reboot`.
 
-## 4. Start the server
+### 4. Start the server
 
 ```bash
 java -jar ~/driss/driss.jar
@@ -100,7 +184,7 @@ shows the address to type in the app. Closing that window stops the server.
 **GNOME has no notification area**: the server then runs without an icon. Its window opens from
 the app, once connected (menu ⋮ > Bring server to front).
 
-## 5. Start it with the session
+### 5. Start it with the session
 
 On a computer without a keyboard, the server should start on its own.
 

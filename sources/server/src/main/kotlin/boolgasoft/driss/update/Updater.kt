@@ -27,6 +27,16 @@ import kotlin.system.exitProcess
  *
  * What happened goes to `<app>\update\update.log`, which the user may read, and which the
  * server copies into its own log (UpdateLog).
+ *
+ * `/opt/driss/bin/DRISS --update`, Linux: the same, run as root by the service driss-update
+ * (systemd), which starts when a server drops the file `request` in /var/lib/driss/incoming,
+ * where any user may drop a file but not read nor remove the others' (1733). It installs
+ * nothing but a package we signed, newer than the installed one, for this processor: the
+ * packages there are tried from the newest down, so that a file dropped by somebody else does
+ * not stop a real update; read once, checked, written into /var/lib/driss/update (root's
+ * only), then run (`sh <package> --system-update`), which replaces /opt/driss and keeps the
+ * former version if the new one does not start. Everything dropped is removed. The log:
+ * /var/lib/driss/update.log, readable by all.
  */
 object Updater {
 
@@ -51,6 +61,9 @@ object Updater {
     }
 
     private fun update(): Boolean {
+        if (ServerPackage.isLinux()) {
+            return updateLinux()
+        }
         // set by jpackage's launcher: <app>\DRISS.exe
         val lAppDir = System.getProperty("jpackage.app-path")?.let { File(it).absoluteFile.parentFile }
         if (lAppDir == null) {
@@ -117,6 +130,78 @@ object Updater {
         lSource.delete()
         lSigFile.delete()
         return true
+    }
+
+    /** `DRISS-server-2.3-linux-x64.run`: release.build, and the processor. */
+    private val LINUX_PACKAGE_NAME = Regex("""DRISS-server-(\d+)\.(\d+)-linux-(x64|arm64)\.run""")
+
+    private fun updateLinux(): Boolean {
+        val lState = ServerPackage.LINUX_STATE
+        val lIncoming = ServerPackage.LINUX_INCOMING
+        mLog = File(lState, "update.log")
+        log("DRISS ${App.VERSION.release}.${App.VERSION.build}, update")
+        if (ProcessHandle.current().info().user().orElse("") != "root") {
+            log("refused: --update runs as root, by the service driss-update")
+            return false
+        }
+        File(lIncoming, ServerPackage.LINUX_REQUEST).delete()
+        try {
+            val lArch = ServerPackage.linuxArch()
+            val lInstalled = App.VERSION
+            // regular files only: a link, a pipe or a device dropped there is never read
+            val lCandidates = lIncoming.listFiles().orEmpty()
+                .filter { java.nio.file.Files.isRegularFile(it.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS) }
+                .mapNotNull { lFile -> LINUX_PACKAGE_NAME.matchEntire(lFile.name)?.let { lFile to it } }
+                .filter { (_, lMatch) -> lMatch.groupValues[3] == lArch }
+                .sortedWith(compareByDescending<Pair<File, MatchResult>> { it.second.groupValues[1].toInt() }
+                    .thenByDescending { it.second.groupValues[2].toInt() })
+            if (lCandidates.isEmpty()) {
+                log("no package for $lArch in $lIncoming")
+                return false
+            }
+            for ((lSource, lMatch) in lCandidates) {
+                log("found ${lSource.name}")
+                val lRelease = lMatch.groupValues[1].toInt()
+                val lBuild = lMatch.groupValues[2].toInt()
+                if (lRelease < lInstalled.release || (lRelease == lInstalled.release && lBuild <= lInstalled.build)) {
+                    log("refused: not newer than the installed version")
+                    continue
+                }
+                val lSigFile = File(lIncoming, lSource.name + ".sig")
+                if (!java.nio.file.Files.isRegularFile(lSigFile.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                    log("refused: no ${lSigFile.name}")
+                    continue
+                }
+                if (lSource.length() > MAX_SIZE || lSigFile.length() > 1024) {
+                    log("refused: too big (${lSource.length()} bytes)")
+                    continue
+                }
+                // read once: what is checked is what is run below
+                val lContent = lSource.readBytes()
+                if (!PackageSignature.verify(lSource.name, lContent, lSigFile.readText(Charsets.US_ASCII))) {
+                    log("refused: bad signature")
+                    continue
+                }
+                val lDestDir = File(lState, "update")
+                lDestDir.mkdirs()
+                lDestDir.listFiles()?.forEach { it.delete() }
+                val lPackage = File(lDestDir, lSource.name)
+                lPackage.writeBytes(lContent)
+                log("signature good, starting the installer")
+                // the installer writes "installed DRISS <version>" or "failed: ..." in this log
+                val lBuilder = ProcessBuilder("sh", lPackage.path, "--system-update")
+                    .redirectErrorStream(true)
+                    .redirectOutput(ProcessBuilder.Redirect.appendTo(mLog))
+                ServerPackage.cleanLauncherEnvironment(lBuilder)
+                val lCode = lBuilder.start().waitFor()
+                lPackage.delete()
+                return lCode == 0
+            }
+            return false
+        } finally {
+            // what was dropped, whatever it was: a clean folder for the next one
+            lIncoming.listFiles()?.forEach { it.delete() }
+        }
     }
 
     private fun log(message: String) {

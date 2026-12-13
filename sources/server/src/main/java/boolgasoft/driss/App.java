@@ -163,8 +163,15 @@ public class App {
         if (System.getProperty("os.name", "").startsWith("Mac")) {
             System.setProperty("apple.awt.UIElement", "true");
         }
-        // the installed program, in the scheduled task "DRISS update": installs the update the
-        // server downloaded, then ends; not a server
+        // the Linux installer checks that a new version starts before it keeps it: prints the
+        // version and ends, without touching the display
+        if (args.length == 1 && args[0].equals("--version")) {
+            System.out.println(VERSION.getRelease() + "." + VERSION.getBuild());
+            System.exit(0);
+        }
+        // the installed program, in the scheduled task "DRISS update" (Windows) or the service
+        // driss-update (Linux, as root): installs the update the server downloaded, then ends;
+        // not a server
         if (args.length == 1 && args[0].equals("--update")) {
             boolgasoft.driss.update.Updater.run();
         }

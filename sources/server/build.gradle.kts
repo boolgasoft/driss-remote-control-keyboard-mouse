@@ -206,7 +206,9 @@ val appImage by tasks.registering(Exec::class) {
     val lJdk = packagingJdk
     val lIcon = when {
         onWindows -> file("packaging/windows/driss.ico")
-        else -> null
+        onMac -> null
+        // lib/DRISS.png in the image: the icon of the menu entry
+        else -> file("packaging/linux/driss.png")
     }
     inputs.dir(lInput)
     inputs.property("version", publicVersion)
@@ -295,6 +297,38 @@ val windowsInstaller by tasks.registering(Exec::class) {
 // (drissUpdateKeystore, drissUpdateKeystorePassword): a PKCS12 keystore with the alias
 // driss-update. The CI holds no secret: packages are signed here, before going to a Release.
 
+/** linux-x64 or linux-arm64: the processor this build runs on, as the package names it. */
+private val linuxArch = when (System.getProperty("os.arch")) {
+    "amd64", "x86_64" -> "x64"
+    "aarch64", "arm64" -> "arm64"
+    else -> System.getProperty("os.arch")
+}
+
+/**
+ * build/installer/DRISS-server-<version>-linux-<arch>.run: the Linux installer, a shell script
+ * followed by the program (packaging/linux/make-run.sh), run as `sudo sh <file>`.
+ */
+val linuxInstaller by tasks.registering(Exec::class) {
+    group = "distribution"
+    description = "Builds the Linux installer (.run) in build/installer."
+    onlyIf("Linux only") { !onWindows && !onMac }
+    dependsOn(appImage)
+    val lImage = layout.buildDirectory.dir("jpackage/DRISS")
+    val lPackaging = file("packaging/linux")
+    val lOut = layout.buildDirectory.dir("installer")
+    inputs.dir(lImage)
+    inputs.files(fileTree(lPackaging))
+    outputs.dir(lOut)
+    doFirst {
+        lOut.get().asFile.deleteRecursively()
+    }
+    commandLine(
+        "sh", File(lPackaging, "make-run.sh").path,
+        lImage.get().asFile.path, lPackaging.path, publicVersion, linuxArch,
+        lOut.get().file("DRISS-server-$publicVersion-linux-$linuxArch.run").asFile.path,
+    )
+}
+
 /** Signs every package in build/installer (or in -PpackagesDir=…): writes <file>.sig. */
 val signServerPackages by tasks.registering {
     group = "distribution"
@@ -316,7 +350,7 @@ val signServerPackages by tasks.registering {
         val lDir = providers.gradleProperty("packagesDir").map { file(it) }
             .getOrElse(layout.buildDirectory.dir("installer").get().asFile)
         val lPackages = lDir.listFiles { lFile ->
-            lFile.isFile && Regex("""DRISS-server-[\d.]+-.+\.(exe|zip|tar\.gz)""").matches(lFile.name)
+            lFile.isFile && Regex("""DRISS-server-[\d.]+-.+\.(exe|zip|run)""").matches(lFile.name)
         }.orEmpty()
         if (lPackages.isEmpty()) {
             throw GradleException("no package to sign in $lDir")

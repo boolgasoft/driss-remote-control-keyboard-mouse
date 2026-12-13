@@ -19,10 +19,11 @@ window opens from the app (**menu ⋮ > Bring server to front**).
 - **Password**: changes the password the app must give (`azerty` until you change it: change it,
   see [Security](security.md)). **Show** displays it while you type it.
 - **Log**: what the server did, see below.
-- **Update**: a new version, when there is one: **Install** it (Windows, installed with the
-  installer), or **View** its release page. **Check for updates**: once a day, on this
+- **Update**: a new version, when there is one: **Install** it (Windows and Linux, installed
+  with the installer), or **View** its release page. **Check for updates**: once a day, on this
   repository's releases; untick it to be told nothing. See
-  [Installing on Windows](install-windows.md#2-updates).
+  [Installing on Windows](install-windows.md#2-updates) and
+  [Installing on Linux](install-linux.md#updates).
 
 The settings (port, password) are kept from one start to the next.
 

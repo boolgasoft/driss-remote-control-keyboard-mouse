@@ -31,7 +31,7 @@ internet. On Windows, the installer allows the server on **private networks** on
 ## On Linux
 
 The server needs to write to `/dev/uinput`, which lets it type in any session. Give that right
-to a group of its own, as described in [Installing on Linux](install-linux.md), rather than the
+to a group of its own, as the installer does (see [Installing on Linux](install-linux.md)), rather than the
 `input` group, which also lets its members read every keyboard.
 
 The right goes to you, not to DRISS: **any program you run** can then type in any window, a
@@ -49,6 +49,12 @@ On Windows, **Install** downloads the new installer and installs it as administr
 confirmation: through the task *DRISS update*, which only installs an installer **signed by
 DRISS's authors**, and only a newer version. A tampered download, or a program trying to slip in
 another installer, is refused.
+
+On Linux, the same through the service *driss-update*, which runs as root: the server drops the
+new installer in `/var/lib/driss/incoming`, where any user may drop a file but not read nor remove
+the others'; the service installs only an installer signed by DRISS's authors, newer than the
+installed version, and ignores anything else dropped there. The server itself never runs as
+root.
 
 ## Reporting a vulnerability
 
