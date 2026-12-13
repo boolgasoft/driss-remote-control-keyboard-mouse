@@ -332,6 +332,7 @@ home=$(getent passwd "$user" | cut -d: -f6)
 
 say "DRISS $VERSION, server for Linux ($ARCH), into $APP"
 relogin=0
+autostart=0
 mkdir -p "$STATE_DIR"
 
 unpack
@@ -343,7 +344,10 @@ setup_uinput
 setup_firewall
 
 remove_autostart
-if ask "Start DRISS each time $user logs in?" y; then write_autostart; fi
+if ask "Start DRISS each time $user logs in?" y; then
+    write_autostart
+    autostart=1
+fi
 
 say ""
 say "DRISS $VERSION is installed. To uninstall it: sudo sh $APP/uninstall.sh"
@@ -352,12 +356,15 @@ say "DRISS $VERSION is installed. To uninstall it: sudo sh $APP/uninstall.sh"
 # one, and not even then while another session of the user stays open: start.sh makes up for it)
 if start_server; then
     say "DRISS is started in the session of $user."
+elif [ "$autostart" = 1 ]; then
+    say "DRISS will start when $user logs in."
 else
     say "Start DRISS from the applications' menu."
 fi
 if [ "$relogin" = 1 ]; then
     say "DRISS has the access to /dev/uinput; other programs of $user, after the computer restarts."
 fi
+say "You may delete $self: it is not needed anymore."
 exit 0
 # shellcheck disable=SC2317 # the mark of the payload, after exit: never run
 __DRISS_PAYLOAD__
