@@ -36,7 +36,9 @@ The app says **Connection refused**, or nothing happens.
 
 1. **Is the server listening?** Its window says *Listening*. *Port … unavailable*: another
    program uses the port, often a second DRISS server; stop it. *No network found*: the computer
-   is not connected.
+   is not connected. *Waiting for macOS's Accessibility permission* (DRISS.app): it listens once
+   DRISS is turned on in *Privacy & Security > Accessibility*, see
+   [Installing on macOS](install-macos.md).
 2. **The address**: type the one shown in the server's window. If it shows several, take the one
    of the network the phone is on.
 3. **The port**: the same in the server's window and in the app (`64788` by default).
@@ -48,7 +50,8 @@ The app says **Connection refused**, or nothing happens.
      *Listening*, and the app never connects. Another firewall (an antivirus suite) needs its
      own permission for `C:\Program Files\DRISS\DRISS.exe`;
    - **Linux** with a firewall (ufw…): open the port, for example `sudo ufw allow 64788/tcp`;
-   - **macOS**: if the firewall is on, allow incoming connections for java.
+   - **macOS**: if the firewall is on, allow incoming connections for DRISS (System Settings >
+     Network > Firewall > Options…); for **java**, with the zip.
 6. **Android 17 and later**: the app needs access to the local network; a banner above the
    touchpad offers to **Allow** it.
 
