@@ -20,10 +20,11 @@ window opens from the app (**menu ⋮ > Bring server to front**).
   see [Security](security.md)). **Show** displays it while you type it.
 - **Log**: what the server did, see below.
 - **Update**: a new version, when there is one: **Install** it (Windows and Linux, installed
-  with the installer), or **View** its release page. **Check for updates**: once a day, on this
-  repository's releases; untick it to be told nothing. See
-  [Installing on Windows](install-windows.md#2-updates) and
-  [Installing on Linux](install-linux.md#updates).
+  with the installer; macOS, the app), or **View** its release page. **Check for updates**: once
+  a day, on this repository's releases; untick it to be told nothing. See
+  [Installing on Windows](install-windows.md#2-updates),
+  [Installing on Linux](install-linux.md#updates) and
+  [Installing on macOS](install-macos.md#updates).
 
 The settings (port, password) are kept from one start to the next.
 
