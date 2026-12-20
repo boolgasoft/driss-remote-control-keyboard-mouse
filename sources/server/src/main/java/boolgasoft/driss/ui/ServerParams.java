@@ -53,6 +53,8 @@ public class ServerParams extends JFrame {
     private final Preferences preferences;
 
     private final JLabel mStatusLabel;
+    /** macOS: where to give the Accessibility permission, while the server waits for it. */
+    private final JPanel mAccessibilityRow;
     private final JPanel mAddressesPanel;
     private final JLabel mAddressTitle;
     private final JLabel mPortLabel;
@@ -174,6 +176,20 @@ public class ServerParams extends JFrame {
 
         mStatusLabel = new JLabel(" ");
         lBody.add(left(mStatusLabel));
+
+        // macOS: hidden unless the server waits for the Accessibility permission (App)
+        mAccessibilityRow = new JPanel();
+        mAccessibilityRow.setLayout(new BoxLayout(mAccessibilityRow, BoxLayout.Y_AXIS));
+        mAccessibilityRow.add(Box.createVerticalStrut(8));
+        JLabel lAccessibilityHint = new JLabel(Texts.get("mac.accessibilityHint"));
+        style(lAccessibilityHint, "dim");
+        mAccessibilityRow.add(left(lAccessibilityHint));
+        mAccessibilityRow.add(Box.createVerticalStrut(8));
+        JButton lOpenSettings = new JButton(Texts.get("mac.openAccessibility"));
+        lOpenSettings.addActionListener(e -> boolgasoft.driss.tools.MacSetup.openAccessibilitySettings());
+        mAccessibilityRow.add(left(lOpenSettings));
+        mAccessibilityRow.setVisible(false);
+        lBody.add(left(mAccessibilityRow));
         lBody.add(Box.createVerticalStrut(18));
 
         mAddressTitle = new JLabel(Texts.get("server.addressLabel"));
@@ -370,12 +386,17 @@ public class ServerParams extends JFrame {
         List<String> lAddresses = (lConn != null && lConn.isListening()) ? tcpListenAddresses() : List.of();
         // at each activation (back from the log...): only when something changed, else the
         // window is left as it is -- laid out again, it flickered under LXDE
-        String lShown = lPort + " " + (lConn != null && lConn.isListening()) + " " + lAddresses;
+        boolean lWaits = App.waitsForAccessibility();
+        String lShown = lPort + " " + (lConn != null && lConn.isListening()) + " " + lAddresses + " " + lWaits;
         if (lShown.equals(mShown)) {
             return;
         }
         mShown = lShown;
-        if (lConn == null || !lConn.isListening()) {
+        mAccessibilityRow.setVisible(lWaits);
+        if (lWaits) {
+            setStatus(Texts.get("mac.waitingAccessibility"), "Driss.statusWarning");
+            mStatusLabel.setToolTipText(null);
+        } else if (lConn == null || !lConn.isListening()) {
             setStatus(Texts.format("server.statusPortFailed", lPort), "Driss.statusWarning");
             // one line in a tooltip: the line break is for the startup dialog
             mStatusLabel.setToolTipText(Texts.format("server.portFailed", lPort).replace('\n', ' '));

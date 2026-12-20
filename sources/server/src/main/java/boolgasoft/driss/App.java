@@ -31,6 +31,8 @@ public class App {
     private static ServerParams mMenuFrame;
 
     private static ServerConnection mServerConn;
+    /** macOS, DRISS.app: the port not opened yet, the Accessibility permission is missing. */
+    private static volatile boolean mWaitsForAccessibility;
 
     private App() {
         //noop
@@ -56,7 +58,7 @@ public class App {
                     mPreferences.putBoolean("macSessionAsked", true);
                     return lStart;
                 });
-        boolgasoft.driss.tools.MacSetup.requestAccessibility();
+        mWaitsForAccessibility = boolgasoft.driss.tools.MacSetup.waitsForAccessibility();
         mMenuFrame = new ServerParams();
 
         try {
@@ -66,14 +68,32 @@ public class App {
             mMenuFrame.setVisible(false);
         }
 
-        try {
-            mServerConn = new ServerConnection(App.getPreferences().getInt("port"
-                    , CommandConnection.DEFAULT_PORT));
-            mServerConn.startAsync();
-        } catch (IOException e) {
-            e.printStackTrace();
-            // the window says it too, but it may not be opened: no silent server
-            StartupWarning.show(Texts.format("server.portFailed", mServerConn.getListeningPort()));
+        if (mWaitsForAccessibility) {
+            // macOS, DRISS.app without the Accessibility permission: the port opened once it is
+            // given. macOS asks then one question at a time (the firewall's comes at the first
+            // listening, and covered the Accessibility one), and the phone does not connect to a
+            // server that can do nothing. The window says it, and is shown first; macOS's
+            // dialog is asked once the window is in front: the window's activation goes on after
+            // showMenu() returns, and covered a dialog asked at once.
+            System.out.println("macOS: waiting for the Accessibility permission before listening");
+            java.util.concurrent.atomic.AtomicBoolean lAsked = new java.util.concurrent.atomic.AtomicBoolean();
+            Runnable lAsk = () -> {
+                if (lAsked.compareAndSet(false, true)) {
+                    boolgasoft.driss.tools.MacSetup.requestAccessibility(
+                            () -> javax.swing.SwingUtilities.invokeLater(App::accessibilityGiven));
+                }
+            };
+            mMenuFrame.addWindowListener(new java.awt.event.WindowAdapter() {
+                @Override
+                public void windowActivated(java.awt.event.WindowEvent pEvent) {
+                    mMenuFrame.removeWindowListener(this);
+                    once(500, lAsk);
+                }
+            });
+            once(3000, lAsk);   // never activated: asked anyway
+            showMenu();
+        } else {
+            startListening();
         }
 
         // a newer version: in the window, and once in a notification of the icon
@@ -88,6 +108,38 @@ public class App {
         });
     }
     
+    /** Opens the port. On the event thread once the server runs (accessibilityGiven). */
+    private static void startListening() {
+        try {
+            mServerConn = new ServerConnection(App.getPreferences().getInt("port"
+                    , CommandConnection.DEFAULT_PORT));
+            mServerConn.startAsync();
+        } catch (IOException e) {
+            e.printStackTrace();
+            // the window says it too, but it may not be opened: no silent server
+            StartupWarning.show(Texts.format("server.portFailed", mServerConn.getListeningPort()));
+        }
+    }
+
+    /** Runs [pAction] once, on the event thread, after [pDelayMs]. */
+    private static void once(int pDelayMs, Runnable pAction) {
+        javax.swing.Timer lTimer = new javax.swing.Timer(pDelayMs, e -> pAction.run());
+        lTimer.setRepeats(false);
+        lTimer.start();
+    }
+
+    /** macOS: the Accessibility permission given, the port opened; the window says it. */
+    private static void accessibilityGiven() {
+        mWaitsForAccessibility = false;
+        startListening();
+        mMenuFrame.refresh();
+    }
+
+    /** macOS, DRISS.app: not listening yet, the Accessibility permission is missing. */
+    public static boolean waitsForAccessibility() {
+        return mWaitsForAccessibility;
+    }
+
     public static String getName() {
         return "D.R.I.S.S.";
     }
@@ -194,6 +246,16 @@ public class App {
         // macOS: started by the version this one replaced, which may still hold the lock
         if (args.length == 2 && args[0].equals(boolgasoft.driss.update.MacUpdate.AFTER_UPDATE)) {
             boolgasoft.driss.update.MacUpdate.afterUpdate(args[1]);
+        }
+        // macOS: DRISS.app opened where it was downloaded, from macOS's read-only copy: it must
+        // be moved into Applications first; nothing is set up from there
+        if (boolgasoft.driss.tools.MacSetup.isTranslocated()) {
+            System.out.println("macOS: started from a translocated copy ("
+                    + boolgasoft.driss.tools.MacSetup.appLauncher() + "), not set up");
+            ServerParams.installLook();
+            Texts.installDefaults();
+            StartupWarning.show(Texts.get("server.macTranslocated"), 0);
+            System.exit(0);
         }
         // one server per user, checked before the log and the input device are touched: a
         // second one says so and stops (autostart, then a launch by hand); after 10 s

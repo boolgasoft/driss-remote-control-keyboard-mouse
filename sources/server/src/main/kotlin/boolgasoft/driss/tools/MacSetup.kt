@@ -40,6 +40,14 @@ object MacSetup {
     @JvmStatic
     fun isApp(): Boolean = appLauncher() != null
 
+    /**
+     * Started by macOS from a read-only copy at a random path (App Translocation): the app was
+     * opened where it was downloaded, not moved into Applications by the Finder. Nothing is set
+     * up from there (the LaunchAgent would point to a path that goes away, no update possible).
+     */
+    @JvmStatic
+    fun isTranslocated(): Boolean = appLauncher()?.contains("/AppTranslocation/") == true
+
     // ---- the server of the zip ----------------------------------------------------------
 
     /**
@@ -125,12 +133,27 @@ object MacSetup {
     fun isTrusted(): Boolean = ApplicationServices.INSTANCE.AXIsProcessTrusted().toInt() != 0
 
     /**
-     * When the permission is missing: macOS's dialog, which offers to open System Settings and
-     * puts DRISS in the list (the user ticks it); then, in the log, the moment it is given.
-     * The app only: started from a terminal, the permission goes to the terminal.
+     * The app without the Accessibility permission: it does not listen until it has it (App),
+     * so that macOS asks one question at a time (Accessibility, then the firewall, at the first
+     * listening) and the phone does not connect to a server that can do nothing.
      */
     @JvmStatic
-    fun requestAccessibility() {
+    fun waitsForAccessibility(): Boolean = isApp() && !isTrusted()
+
+    /** System Settings, at Privacy & Security > Accessibility. */
+    @JvmStatic
+    fun openAccessibilitySettings() {
+        run("/usr/bin/open", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
+    }
+
+    /**
+     * When the permission is missing: macOS's dialog, which offers to open System Settings and
+     * puts DRISS in the list (the user ticks it); then, in the log, the moment it is given, and
+     * [onGiven] run (on a thread of its own). The app only: started from a terminal, the
+     * permission goes to the terminal.
+     */
+    @JvmStatic
+    fun requestAccessibility(onGiven: Runnable) {
         if (!isApp() || isTrusted()) return
         val lPrompt = CoreFoundation.CFStringRef(NativeLibrary.getInstance("ApplicationServices")
             .getGlobalVariableAddress("kAXTrustedCheckOptionPrompt").getPointer(0))
@@ -148,6 +171,7 @@ object MacSetup {
                 Thread.sleep(2000)
             }
             println("macOS: the Accessibility permission is given")
+            onGiven.run()
         }, "accessibility").apply { isDaemon = true }.start()
     }
 
