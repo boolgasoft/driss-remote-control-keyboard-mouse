@@ -10,6 +10,11 @@ name: Server packages
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Trials only: the version the packages carry (2.3), instead of gradle.properties'
+        required: false
+        default: ''
   push:
     tags: ['[0-9]+.[0-9]+']
 
@@ -40,8 +45,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       # Inno Setup, the version driss.iss is written for (PNG wizard images in several sizes).
       - run: choco install innosetup --version 6.7.1 --allow-downgrade -y --no-progress
+      # Trials only (Run workflow > version): the packages carry that version, gradle.properties
+      # does not change (as tests/maj-locale/preparer.ps1 does).
+      - if: inputs.version != ''
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ($env:VERSION -notmatch '^(\d+)\.(\d+)$') { throw "version release.build expected (2.3), not $env:VERSION" }
+          "TRIAL_RELEASE=-Pdriss.release=$($Matches[1])" >> $env:GITHUB_ENV
+          "TRIAL_BUILD=-Pdriss.build=$($Matches[2])" >> $env:GITHUB_ENV
       # Funcboard as published (JitPack): there is no funcboard folder next to this repository.
-      - run: ./gradlew.bat :server:windowsInstaller "-Pfuncboard.published=true"
+      - run: ./gradlew.bat :server:windowsInstaller "-Pfuncboard.published=true" $env:TRIAL_RELEASE $env:TRIAL_BUILD
       - uses: actions/upload-artifact@v7
         with:
           name: driss-server-windows-x64
@@ -77,8 +92,16 @@ jobs:
       # The scripts of the packages: POSIX sh only (sh is dash on Debian). Once is enough.
       - if: matrix.arch == 'x64'
         run: shellcheck -s sh sources/server/packaging/linux/*.sh sources/server/packaging/macos/*.sh
+      # Trials only (Run workflow > version): the packages carry that version.
+      - if: inputs.version != ''
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          echo "$VERSION" | grep -Eqx '[0-9]+\.[0-9]+' || { echo "version release.build expected (2.3), not $VERSION"; exit 1; }
+          echo "TRIAL_RELEASE=-Pdriss.release=${VERSION%.*}" >> "$GITHUB_ENV"
+          echo "TRIAL_BUILD=-Pdriss.build=${VERSION#*.}" >> "$GITHUB_ENV"
       # Funcboard as published (JitPack): there is no funcboard folder next to this repository.
-      - run: ./gradlew :server:linuxInstaller -Pfuncboard.published=true
+      - run: ./gradlew :server:linuxInstaller -Pfuncboard.published=true $TRIAL_RELEASE $TRIAL_BUILD
       - uses: actions/upload-artifact@v7
         with:
           name: driss-server-linux-${{ matrix.arch }}
@@ -112,8 +135,16 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+      # Trials only (Run workflow > version): the packages carry that version.
+      - if: inputs.version != ''
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          echo "$VERSION" | grep -Eqx '[0-9]+\.[0-9]+' || { echo "version release.build expected (2.3), not $VERSION"; exit 1; }
+          echo "TRIAL_RELEASE=-Pdriss.release=${VERSION%.*}" >> "$GITHUB_ENV"
+          echo "TRIAL_BUILD=-Pdriss.build=${VERSION#*.}" >> "$GITHUB_ENV"
       # Funcboard as published (JitPack): there is no funcboard folder next to this repository.
-      - run: ./gradlew :server:macApp -Pfuncboard.published=true
+      - run: ./gradlew :server:macApp -Pfuncboard.published=true $TRIAL_RELEASE $TRIAL_BUILD
       # The identifier macOS ties the Accessibility permission to: it must stay boolgasoft.driss.
       - run: codesign -dv sources/server/build/jpackage/DRISS.app 2>&1 | grep -x 'Identifier=boolgasoft.driss'
       # The app starts on this processor: its launcher, its Java and the jar (arm64 is tried

@@ -20,6 +20,7 @@ import kotlin.system.exitProcess
  * - Linux: both files dropped in /var/lib/driss/incoming, then the file `request`, which starts
  *   the service driss-update (as root); once it says "installed", this server starts the new
  *   one and ends.
+ * - macOS: DRISS.app replaces itself (MacUpdate), starts the new version and ends.
  *
  * A refused one leaves this server running, and says why. In a thread of its own: [install]
  * blocks until the updater has answered.
@@ -63,7 +64,7 @@ object UpdateInstall {
             lSigFile.delete()
             throw Failure("update.failedSignature", lExeFile.name)
         }
-        println("update: ${lExeFile.name} downloaded and checked, starting the task \"$TASK\"")
+        println("update: ${lExeFile.name} downloaded and checked")
 
         onStep(Step.INSTALLING)
         UpdateLog.copyNewLines()    // what came before: not the answer we wait for
@@ -71,6 +72,10 @@ object UpdateInstall {
             installLinux(lExeFile, lSigFile)
             return
         }
+        if (ServerPackage.isMac()) {
+            MacUpdate.install(lExeFile, release.version)
+        }
+        println("update: starting the task \"$TASK\"")
         val lProcess = ProcessBuilder("schtasks", "/Run", "/TN", TASK).redirectErrorStream(true).start()
         val lOutput = lProcess.inputStream.bufferedReader().readText().trim()
         if (lProcess.waitFor() != 0) {
