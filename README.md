@@ -26,8 +26,8 @@ First public release; in daily use since 2024. Maintained on spare time: issues 
 ## How it works
 
 DRISS has two parts: the **app** on the phone, and a small **server** on the computer (with its
-own Java on Windows, Java 17 or later elsewhere). Together, they do what a Bluetooth keyboard
-cannot:
+own Java on Windows, macOS and Linux; Java 17 or later on a 32-bit Raspberry Pi). Together,
+they do what a Bluetooth keyboard cannot:
 
 - **Characters, not key positions.** A Bluetooth keyboard sends key positions, which the
   computer reads with its own layout: a Korean phone would type nonsense on a French PC. The

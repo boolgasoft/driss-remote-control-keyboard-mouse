@@ -6,16 +6,8 @@ change. An idea, or a wish for one of the items below: open an issue (see
 
 ## Next
 
-The server becomes a real program on macOS and Linux too, as it is on Windows since 2.2: no
-Java to install, and updates in one tap.
-
-- **macOS: `DRISS.app`**, with updates in one tap, if the Accessibility permission survives
-  them.
-- **Linux: an installer run with `sudo`**, x64 and arm64 (Raspberry Pi), that also gives access
-  to `/dev/uinput`; the server runs with your rights, never as root, and updates itself in one
-  tap without a password.
-
-## Then
+Since 2.3, the server is a real program on Windows, macOS and Linux: no Java to install, and
+updates in one tap.
 
 - **An encrypted connection** between the app and the server: today it travels in clear, the
   password included (see [Security](docs/security.md)). With it, **device pairing** in place
