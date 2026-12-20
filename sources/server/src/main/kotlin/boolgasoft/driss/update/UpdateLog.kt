@@ -29,6 +29,8 @@ object UpdateLog {
     private fun file(): File? = when {
         !ServerPackage.isInstalled() -> null
         ServerPackage.isLinux() -> File(ServerPackage.LINUX_STATE, "update.log")
+        // the app installs its update itself, in its own log; never a file inside the app
+        ServerPackage.isMac() -> null
         else -> System.getProperty("jpackage.app-path")
             ?.let { File(File(it).absoluteFile.parentFile, "update${File.separator}update.log") }
     }

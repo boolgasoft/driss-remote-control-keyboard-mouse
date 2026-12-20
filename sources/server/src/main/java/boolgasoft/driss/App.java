@@ -191,6 +191,10 @@ public class App {
         if (args.length == 1 && args[0].equals("--update")) {
             boolgasoft.driss.update.Updater.run();
         }
+        // macOS: started by the version this one replaced, which may still hold the lock
+        if (args.length == 2 && args[0].equals(boolgasoft.driss.update.MacUpdate.AFTER_UPDATE)) {
+            boolgasoft.driss.update.MacUpdate.afterUpdate(args[1]);
+        }
         // one server per user, checked before the log and the input device are touched: a
         // second one says so and stops (autostart, then a launch by hand); after 10 s
         // without a click too, in case nobody is there to read it

@@ -237,6 +237,9 @@ val appImage by tasks.registering(Exec::class) {
         // The identifier is part of the app's designated requirement, to which macOS ties the
         // Accessibility permission: it must never change (see macApp).
         args("--mac-package-identifier", "boolgasoft.driss", "--mac-package-name", "DRISS")
+        // The app replaces itself (MacUpdate): processes started without jspawnhelper, which is
+        // inside the app, away once swapped (posix_spawn then fails). Read at the first process.
+        args("--java-options", "-Djdk.lang.Process.launchMechanism=FORK")
     }
     if (!onWindows && !onMac) {
         // the application's name under X11, see ServerParams (the jar's manifest only counts

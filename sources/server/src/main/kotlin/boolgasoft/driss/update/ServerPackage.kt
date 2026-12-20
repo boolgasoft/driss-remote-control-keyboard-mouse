@@ -12,7 +12,8 @@ import java.io.File
  * - Linux: `DRISS-server-<version>-linux-<x64|arm64>.run`, installed in /opt/driss, updated by
  *   the service driss-update (systemd), which the server starts by dropping the package in
  *   /var/lib/driss/incoming.
- * - macOS: none yet (the zip, updated by hand).
+ * - macOS: `DRISS-server-<version>-macos-<x64|arm64>.zip`, DRISS.app dragged into a folder of
+ *   applications, which replaces itself (MacUpdate) when that folder is writable.
  */
 object ServerPackage {
 
@@ -59,12 +60,17 @@ object ServerPackage {
     fun name(version: String): String? = when {
         Environnment.isWindows() -> "DRISS-server-$version-setup-win64.exe"
         isLinux() -> linuxArch()?.let { "DRISS-server-$version-linux-$it.run" }
+        isMac() -> MacUpdate.arch()?.let { "DRISS-server-$version-macos-$it.zip" }
         else -> null
     }
 
+    @JvmStatic
+    fun isMac(): Boolean = Environnment.getOsFamily() == Environnment.OsFamily.MACINTOSH
+
     /**
      * The program installed by its installer, which can update itself: jpackage's launcher (not
-     * `java -jar`), and on Linux in /opt/driss with its folder of updates.
+     * `java -jar`), on Linux in /opt/driss with its folder of updates, on macOS DRISS.app in a
+     * folder it may write to.
      */
     @JvmStatic
     fun isInstalled(): Boolean {
@@ -72,6 +78,7 @@ object ServerPackage {
         return when {
             Environnment.isWindows() -> true
             isLinux() -> lLauncher.startsWith("$LINUX_APP/") && LINUX_INCOMING.isDirectory
+            isMac() -> MacUpdate.canInstall()
             else -> false
         }
     }
