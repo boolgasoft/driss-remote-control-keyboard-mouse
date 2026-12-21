@@ -38,7 +38,7 @@ android {
 
     defaultConfig {
         applicationId = "boolgasoft.driss"
-        minSdk = 24
+        minSdk = 23
         targetSdk = 37
         // versionCode must grow at each install over a previous one: derived, not a
         // fifth number to manage.

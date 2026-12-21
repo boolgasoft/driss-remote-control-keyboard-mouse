@@ -18,7 +18,7 @@ modules keep their code in `src/commonMain`, and what only exists on the JVM (th
 ## Requirements
 
 - **Android Studio Panda 4 (2025.3.4)** or later.
-- Android platform **37** (`compileSdk` and `targetSdk` 37, `minSdk` 24: Android 7.0).
+- Android platform **37** (`compileSdk` and `targetSdk` 37, `minSdk` 23: Android 6.0).
 - Gradle comes with the wrapper (9.4.1, Android Gradle Plugin 9.2.1). It runs on a **JDK 21**
   (`gradle/gradle-daemon-jvm.properties`) and downloads one if none is found: nothing to set,
   from Android Studio or from a terminal.
