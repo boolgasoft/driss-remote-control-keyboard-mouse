@@ -16,7 +16,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":protocol"))
-            api("com.github.boolgasoft.funcboard-android-keyboard-library:funcboard:0.2.0")
+            api("com.github.boolgasoft.funcboard-android-keyboard-library:funcboard:0.3.0")
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
@@ -24,7 +24,7 @@ kotlin {
         jvmTest.dependencies {
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
             // the layouts the tests check the logic against: those Funcboard publishes
-            implementation("com.github.boolgasoft.funcboard-android-keyboard-library:funcboard-layouts:0.2.0")
+            implementation("com.github.boolgasoft.funcboard-android-keyboard-library:funcboard-layouts:0.3.0")
         }
     }
 }

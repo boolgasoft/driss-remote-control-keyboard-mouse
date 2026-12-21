@@ -93,7 +93,7 @@ kotlin {
 
 dependencies {
     implementation(project(":driss-core"))
-    implementation("com.github.boolgasoft.funcboard-android-keyboard-library:funcboard-compose:0.2.0")
+    implementation("com.github.boolgasoft.funcboard-android-keyboard-library:funcboard-compose:0.3.0")
     implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("com.google.android.material:material:1.14.0")
