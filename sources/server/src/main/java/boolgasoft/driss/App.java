@@ -110,9 +110,21 @@ public class App {
     
     /** Opens the port. On the event thread once the server runs (accessibilityGiven). */
     private static void startListening() {
+        boolgasoft.driss.pairing.ServerSecurity lSecurity;
+        java.io.File lFolder = boolgasoft.driss.pairing.MachineIdentity.defaultFolder();
+        try {
+            // the machine's key, made at the first start, and the phones it accepts
+            lSecurity = boolgasoft.driss.pairing.ServerSecurity.open(lFolder,
+                    new boolgasoft.driss.ui.PairingCodeDialog());
+        } catch (Exception e) {
+            e.printStackTrace();
+            StartupWarning.show(Texts.format("server.keyFailed", lFolder, e));
+            return;
+        }
         try {
             mServerConn = new ServerConnection(App.getPreferences().getInt("port"
-                    , CommandConnection.DEFAULT_PORT));
+                    , CommandConnection.DEFAULT_PORT), lSecurity,
+                    boolgasoft.driss.server.ServerSession.platformOf(boolgasoft.driss.tools.Environnment.getOsFamily()));
             mServerConn.startAsync();
         } catch (IOException e) {
             e.printStackTrace();
@@ -225,6 +237,9 @@ public class App {
     }
 
     public static void main(String[] args) {
+        // TLS 1.2 (Android 6 to 9): no renegotiation asked by a client. Read when TLS starts:
+        // set before anything uses it (the update check too)
+        System.setProperty("jdk.tls.rejectClientInitiatedRenegotiation", "true");
         // macOS: a background server, in the menu bar only, as in the notification area of
         // the other systems; without this, the Dock shows Java's generic icon, which does
         // nothing. Read when AWT starts: set before anything touches it.

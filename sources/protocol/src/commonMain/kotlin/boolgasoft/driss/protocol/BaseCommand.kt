@@ -22,6 +22,12 @@ abstract class BaseCommand {
         internal const val CHARSET_REQUEST: Byte = 25
         internal const val CHARSET: Byte = 26
         internal const val KEYBOARD_STATUS: Byte = 27
+        // Protocol 7: pairing, inside TLS
+        internal const val PAIRING_REQUEST: Byte = 30
+        internal const val PAIRING_CHALLENGE: Byte = 31
+        internal const val PAIRING_PROOF: Byte = 32
+        internal const val PAIRING_RESULT: Byte = 33
+        internal const val OPEN_PAIRING: Byte = 34
 
         /** The next command, or null when the stream ends before it (connection lost). */
         @JvmStatic
@@ -44,6 +50,11 @@ abstract class BaseCommand {
                 CHARSET_REQUEST -> CharsetRequestCommand.parse(reader)
                 CHARSET -> CharsetCommand.parse(reader)
                 KEYBOARD_STATUS -> KeyboardStatusCommand.parse(reader)
+                PAIRING_REQUEST -> PairingRequestCommand.parse(reader)
+                PAIRING_CHALLENGE -> PairingChallengeCommand.parse(reader)
+                PAIRING_PROOF -> PairingProofCommand.parse(reader)
+                PAIRING_RESULT -> PairingResultCommand.parse(reader)
+                OPEN_PAIRING -> OpenPairingCommand.parse(reader)
                 else -> throw ProtocolException("Bad command type")
             }
         }

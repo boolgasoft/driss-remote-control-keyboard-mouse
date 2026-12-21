@@ -35,6 +35,16 @@ class DataReader(private val source: ByteSource) {
     fun readInt(): Int = (readUnsignedByte() shl 24) or (readUnsignedByte() shl 16) or
             (readUnsignedByte() shl 8) or readUnsignedByte()
 
+    /** Bytes as DataWriter.writeBytes writes them; more than [maxSize] is refused. */
+    @Throws(IOException::class)
+    fun readBytes(maxSize: Int): ByteArray {
+        val lSize = readUnsignedShort()
+        if (lSize > maxSize) {
+            throw ProtocolException("Too many bytes: $lSize, at most $maxSize")
+        }
+        return ByteArray(lSize) { readUnsignedByte().toByte() }
+    }
+
     /**
      * A string as DataOutputStream.writeUTF writes it: its length in bytes on two bytes,
      * then Java's modified UTF-8 -- NUL on two bytes, a character outside the basic plane

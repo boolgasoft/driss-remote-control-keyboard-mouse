@@ -12,7 +12,12 @@ import boolgasoft.driss.protocol.CharsetCommand;
 import boolgasoft.driss.protocol.CharsetRequestCommand;
 import boolgasoft.driss.protocol.CommandConnection;
 import boolgasoft.driss.protocol.KeyboardStatusCommand;
+import boolgasoft.driss.protocol.OpenPairingCommand;
+import boolgasoft.driss.protocol.PairingProofCommand;
+import boolgasoft.driss.protocol.PairingRequestCommand;
 import boolgasoft.driss.protocol.SocketTransport;
+import boolgasoft.driss.pairing.PairingExchange;
+import boolgasoft.driss.pairing.ServerSecurity;
 import boolgasoft.driss.protocol.ServerUIVisibilityCommand;
 import boolgasoft.driss.device.InputSimulator;
 import boolgasoft.driss.tools.Environnment;
@@ -28,6 +33,12 @@ import java.util.concurrent.TimeUnit;
 public class ServerSession {
     
     private final CommandConnection mCmdConn;
+    /** The server's key and the phones it accepts. */
+    private final ServerSecurity mSecurity;
+    /** The phone's key, as the TLS handshake proved it. */
+    private final String mPhoneFingerprint;
+    /** The phone's key is unknown and pairing is open: its pairing, until it is paired. */
+    private PairingExchange mPairing;
     
     private boolean mIsAuthenticated;
     /** Read by the layout recheck thread too. */
@@ -56,10 +67,12 @@ public class ServerSession {
         return lThread;
     });
 
-    public ServerSession(CommandConnection commandConnection) {
+    public ServerSession(CommandConnection commandConnection, ServerSecurity security, String phoneFingerprint) {
         mIsAuthenticated = false;
         mIsStarted = false;
         mCmdConn = commandConnection;
+        mSecurity = security;
+        mPhoneFingerprint = phoneFingerprint;
     }
     
     public void startAsync() {
@@ -96,7 +109,10 @@ public class ServerSession {
             } finally {
                 this.close();
                 mIsStarted = false;
-                if (mIsAuthenticated) {
+                if (mPairing != null) {
+                    mPairing.close();
+                }
+                if (mIsAuthenticated && (App.getInputSimulator() != null)) {
                     App.getInputSimulator().clientDisconnected();
                 }
             }
@@ -125,6 +141,8 @@ public class ServerSession {
                 }
             } else if ((command instanceof CharsetRequestCommand) && (mProtocol >= 3)) {
                 sendCharset();
+            } else if (command instanceof OpenPairingCommand lOpen) {
+                PairingExchange.open(mSecurity, lOpen);
             } else if (command instanceof ServerUIVisibilityCommand) {
                 if (((ServerUIVisibilityCommand)command).getVisibility())
                 {
@@ -135,53 +153,74 @@ public class ServerSession {
             } else {
                 lSuccess = false;
             }
+        } else if ((command instanceof AuthenticationCommand lAuthenticationCommand) && (mProtocol == 0)) {
+            // the session goes on if the phone is known, or may pair
+            lSuccess = authenticate(lAuthenticationCommand);
+        } else if ((mPairing != null) && (command instanceof PairingRequestCommand lRequest)) {
+            lSuccess = mPairing.request(lRequest) != PairingExchange.Answer.HANG_UP;
+        } else if ((mPairing != null) && (command instanceof PairingProofCommand lProof)) {
+            PairingExchange.Answer lAnswer = mPairing.proof(lProof);
+            if (lAnswer == PairingExchange.Answer.PAIRED) {
+                mPairing = null;
+                accepted();
+            }
+            lSuccess = lAnswer != PairingExchange.Answer.HANG_UP;
         } else {
-            if (command instanceof AuthenticationCommand lAuthenticationCommand) {
-                authenticate(lAuthenticationCommand);
-            }
-            if (!mIsAuthenticated) {
-                lSuccess = false;
-            }
+            lSuccess = false;
         }
         
         return lSuccess;
     }
 
-    private void authenticate(AuthenticationCommand command) {
+    /**
+     * The first command, inside TLS: the protocol first (with no protocol in common, nothing
+     * else matters, and the phone must be told which side to update), then the phone's key.
+     * The password the command still carries (frozen format) is ignored. True when the session
+     * goes on: the phone is known, or may pair.
+     */
+    private boolean authenticate(AuthenticationCommand command) {
         byte lStatus;
         int lProtocol;
-        boolean lGoodPassword;
 
-        // The protocol comes first: with no protocol in common, the password does not
-        // matter, and the client must be told which side to update.
         lProtocol = App.VERSION.negotiate(command.getClientVersion());
-        lGoodPassword = command.getPassword().equals(App.getPreferences().get("password"
-                , CommandConnection.DEFAULT_PASSWORD));
         if (lProtocol == 0) {
             lStatus = AuthenticationCommandResponse.STATUS_INCOMPATIBLE;
-        } else if (!lGoodPassword) {
-            lStatus = AuthenticationCommandResponse.STATUS_BAD_PASSWORD;
         } else {
-            lStatus = AuthenticationCommandResponse.STATUS_OK;
-            mIsAuthenticated = true;
-            // the active layout is watched while a client is connected
-            App.getInputSimulator().clientConnected();
+            lStatus = mSecurity.statusOf(mPhoneFingerprint);
             mProtocol = lProtocol;
         }
         System.out.println("client " + command.getClientVersion() + " from "
                 + ((SocketTransport) mCmdConn.getTransport()).getInetAddress().getHostAddress() + " : "
-                + (mIsAuthenticated ? "authenticated, protocol " + lProtocol
-                        : (lProtocol == 0 ? "no protocol in common" : "wrong password")));
-        if (lGoodPassword) {
-            App.notifyConnection(this.mCmdConn);
+                + (lStatus == AuthenticationCommandResponse.STATUS_OK ? "known, protocol " + lProtocol
+                        : lStatus == AuthenticationCommandResponse.STATUS_NOT_PAIRED ? "unknown key, pairing open"
+                        : lStatus == AuthenticationCommandResponse.STATUS_PAIRING_CLOSED ? "unknown key, pairing closed"
+                        : "no protocol in common"));
+        if (lStatus == AuthenticationCommandResponse.STATUS_NOT_PAIRED) {
+            mPairing = new PairingExchange(mSecurity, mCmdConn, mPhoneFingerprint);
         }
-        
+
         try {
             mCmdConn.write(new AuthenticationCommandResponse(lStatus, App.VERSION
                     , lProtocol, platformOf(Environnment.getOsFamily())));
         } catch (IOException e) {
             e.printStackTrace();
+            return false;
         }
+        if (lStatus == AuthenticationCommandResponse.STATUS_OK) {
+            accepted();
+        }
+        return (lStatus == AuthenticationCommandResponse.STATUS_OK)
+                || (lStatus == AuthenticationCommandResponse.STATUS_NOT_PAIRED);
+    }
+
+    /** The phone is known (or has just paired): it drives the computer. */
+    private void accepted() {
+        mIsAuthenticated = true;
+        if (App.getInputSimulator() != null) {
+            // the active layout is watched while a client is connected
+            App.getInputSimulator().clientConnected();
+        }
+        App.notifyConnection(this.mCmdConn);
     }
 
     /** The characters this server can type, with the generation of its keyboard map. */
@@ -255,7 +294,8 @@ public class ServerSession {
         }
     }
 
-    private static byte platformOf(OsFamily pOsFamily) {
+    /** The platform as the protocol names it. */
+    public static byte platformOf(OsFamily pOsFamily) {
         switch (pOsFamily) {
             case WINDOWS:
                 return AuthenticationCommandResponse.PLATFORM_WINDOWS;

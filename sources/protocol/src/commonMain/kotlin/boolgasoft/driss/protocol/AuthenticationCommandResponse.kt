@@ -29,9 +29,17 @@ class AuthenticationCommandResponse(
 
     companion object {
         const val STATUS_OK: Byte = 0
+        /** Protocols 1 to 6 only: the password was wrong. */
         const val STATUS_BAD_PASSWORD: Byte = 1
         /** The protocol ranges do not overlap: one side must be updated. */
         const val STATUS_INCOMPATIBLE: Byte = 2
+        /**
+         * Protocol 7: this phone's key is unknown, and pairing is open: a PairingRequestCommand
+         * follows. The other fields are filled as for STATUS_OK.
+         */
+        const val STATUS_NOT_PAIRED: Byte = 3
+        /** Protocol 7: this phone's key is unknown, and pairing is closed; the server hangs up. */
+        const val STATUS_PAIRING_CLOSED: Byte = 4
 
         const val PLATFORM_OTHER: Byte = 0
         const val PLATFORM_WINDOWS: Byte = 1
