@@ -6,16 +6,13 @@ change. An idea, or a wish for one of the items below: open an issue (see
 
 ## Next
 
-Since 2.3, the server is a real program on Windows, macOS and Linux: no Java to install, and
-updates in one tap.
+Since 2.4, the connection between the app and the server is encrypted, and each device is
+paired with the computer by a code shown on its screen, in place of the password (see
+[Security](docs/security.md)).
 
-- **An encrypted connection** between the app and the server: today it travels in clear, the
-  password included (see [Security](docs/security.md)). With it, **device pairing** in place
-  of the password: the first time a phone connects, the computer shows a code, typed on the
-  phone; each device is then recognized by its own key.
 - **Linux: type at the login screen**, the server running as a system service, before anyone
-  logs in: for computers with no keyboard and no Bluetooth. After the encrypted connection,
-  since the session password would travel through it.
+  logs in: for computers with no keyboard and no Bluetooth. The session password then travels
+  through the encrypted connection.
 - **Windows: type at the login screen too**, and in administrator prompts (UAC) without running
   the server as administrator: a system service, as remote-control tools do. After Linux.
 
