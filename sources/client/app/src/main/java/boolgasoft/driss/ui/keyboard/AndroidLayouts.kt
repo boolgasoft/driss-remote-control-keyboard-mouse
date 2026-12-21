@@ -2,6 +2,7 @@ package boolgasoft.driss.ui.keyboard
 
 import android.content.Context
 import androidx.core.content.edit
+import androidx.core.os.ConfigurationCompat
 import boolgasoft.funcboard.JvmLanguageNames
 import boolgasoft.funcboard.KeyboardDef
 import boolgasoft.funcboard.KeyboardLoader
@@ -40,7 +41,7 @@ object AndroidLayouts {
     suspend fun catalog(context: Context): List<LayoutCatalog.Entry> {
         // the language of the interface, which may differ from the system's (chosen
         // in the settings); the context's configuration carries it, Locale.getDefault() not
-        val lInterface = context.resources.configuration.locales.get(0)
+        val lInterface = ConfigurationCompat.getLocales(context.resources.configuration)[0]!!
         return withContext(Dispatchers.Default) {
             LayoutCatalog.load(FuncboardLayouts.source, JvmLanguageNames(lInterface))
         }
@@ -60,7 +61,7 @@ object AndroidLayouts {
 
     /** The layout of the interface's language, among the entries; FALLBACK if none. */
     fun interfaceLayout(context: Context, entries: List<LayoutCatalog.Entry>): String {
-        val lInterface = context.resources.configuration.locales.get(0)
+        val lInterface = ConfigurationCompat.getLocales(context.resources.configuration)[0]!!
         return LayoutCatalog.resolveSystem(entries, lInterface.language, lInterface.country)
     }
 

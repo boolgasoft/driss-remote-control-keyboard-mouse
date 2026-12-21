@@ -1,7 +1,7 @@
 # The app
 
 The DRISS app turns the phone into the keyboard and touchpad of the computer where the server
-runs. It needs **Android 7.0 or later**, and the phone on the same network as the computer.
+runs. It needs **Android 6.0 or later**, and the phone on the same network as the computer.
 It does not need Google Play services: it works on Android without them (LineageOS, /e/OS,
 GrapheneOS…).
 
