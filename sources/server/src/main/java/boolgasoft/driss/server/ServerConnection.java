@@ -1,7 +1,6 @@
 package boolgasoft.driss.server;
 
-import boolgasoft.driss.protocol.CommandConnection;
-import boolgasoft.driss.protocol.SocketTransport;
+import boolgasoft.driss.pairing.ServerSecurity;
 
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -11,16 +10,22 @@ import java.util.ArrayList;
 public class ServerConnection {
 
     private final int mListeningPort;
+    /** The server's key and the phones it accepts. */
+    private final ServerSecurity mSecurity;
+    /** Sorts what comes in: TLS, an app from before TLS, anything else. */
+    private final ConnectionGate mGate;
     private ServerSocket mServerSocket;
     /** Read by the accept thread too. */
     private volatile boolean mIsClosing;
     private boolean mIsStarted;
     private final ArrayList<ServerSession> mSessionList;
 
-    public ServerConnection(int pListeningPort) {
+    public ServerConnection(int pListeningPort, ServerSecurity pSecurity, byte pPlatform) {
         super();
 
         mListeningPort = pListeningPort;
+        mSecurity = pSecurity;
+        mGate = new ConnectionGate(pSecurity, pPlatform);
         mIsClosing = false;
         mIsStarted = false;
         mSessionList = new ArrayList<>();
@@ -28,6 +33,15 @@ public class ServerConnection {
     
     public int getListeningPort() {
         return mListeningPort;
+    }
+
+    public ServerSecurity getSecurity() {
+        return mSecurity;
+    }
+
+    /** The port really opened: the one asked for, or the one the system chose for 0 (tests). */
+    public int getLocalPort() {
+        return mServerSocket.getLocalPort();
     }
 
     /** False when the port could not be opened (or the server has stopped). */
@@ -44,26 +58,15 @@ public class ServerConnection {
         mServerSocket = new ServerSocket(mListeningPort);
         
         new Thread(()  -> {
-            Socket lSocket;
-            ServerSession lSrvSess;
-            
             try {
                 while (true) {
                     
                     //"accept" method blocks until a connection is made
-                    lSocket = mServerSocket.accept();
-                    
-                    lSrvSess = new ServerSession(new CommandConnection(new SocketTransport(lSocket)));
-                    
-                    //"lSrvSess.startAsync()" processes all commands sended by
-                    //the connected client until it logs out
-                    //This is non blocking (asynchronous), so the server can
-                    //manage several clients at same time
-                    //(each client has their own server session)
-                    lSrvSess.startAsync();
-                    
-                    cleanDeadSessions();
-                    mSessionList.add(lSrvSess);
+                    Socket lSocket = mServerSocket.accept();
+
+                    // sorted on a thread of its own: a silent connection, or a slow TLS
+                    // handshake, does not hold the next ones
+                    new Thread(() -> admit(lSocket), "connection").start();
                 }
             } catch (IOException e) {
                 if (!mIsClosing) {
@@ -76,6 +79,26 @@ public class ServerConnection {
         }).start();
     }
     
+    /** The connection sorted, then its session started (TLS), or answered and closed. */
+    private void admit(Socket pSocket) {
+        ConnectionGate.Admitted lAdmitted = mGate.admit(pSocket);
+        if (lAdmitted == null) {
+            return;
+        }
+        ServerSession lSrvSess = new ServerSession(lAdmitted.getConnection(), mSecurity,
+                lAdmitted.getPhoneFingerprint());
+        // each client has its own session, on its own thread
+        lSrvSess.startAsync();
+        synchronized (mSessionList) {
+            cleanDeadSessions();
+            if (mIsClosing) {
+                lSrvSess.close();
+            } else {
+                mSessionList.add(lSrvSess);
+            }
+        }
+    }
+
     private void cleanDeadSessions() {
         boolean lFound;
         ServerSession lSession;
@@ -117,8 +140,10 @@ public class ServerConnection {
             }
         }
         
-        for (int i = 0; i < mSessionList.size(); i++) {
-            mSessionList.get(i).close();
+        synchronized (mSessionList) {
+            for (int i = 0; i < mSessionList.size(); i++) {
+                mSessionList.get(i).close();
+            }
         }
     }
     

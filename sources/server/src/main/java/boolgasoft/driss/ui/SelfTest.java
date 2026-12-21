@@ -13,7 +13,6 @@ import java.awt.event.MouseWheelEvent;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -28,7 +27,6 @@ import javax.swing.SwingUtilities;
 import boolgasoft.driss.App;
 import boolgasoft.driss.protocol.AuthenticationCommand;
 import boolgasoft.driss.protocol.AuthenticationCommandResponse;
-import boolgasoft.driss.protocol.CommandConnection;
 import boolgasoft.driss.protocol.JvmStreams;
 import boolgasoft.driss.protocol.KeyboardCommand;
 import boolgasoft.driss.protocol.MouseButtonCommand;
@@ -215,9 +213,11 @@ final class SelfTest {
             mTarget.requestFocus();
         });
 
-        try (Socket lSocket = new Socket()) {
-            lSocket.connect(new InetSocketAddress("127.0.0.1", App.getPreferences().getInt("port",
-                    CommandConnection.DEFAULT_PORT)), 5000);
+        // through TLS, as a phone, with the server's own key: the one key a server always knows
+        boolgasoft.driss.pairing.MachineIdentity lIdentity = App.getServerConn().getSecurity().getIdentity();
+        try (Socket lSocket = boolgasoft.driss.security.TlsConnection.connect("127.0.0.1",
+                App.getServerConn().getLocalPort(), lIdentity.getKeyManager(), lIdentity.getPublicKey(),
+                lIdentity.getFingerprint(), 5000).getSocket()) {
             lSocket.setTcpNoDelay(true);
             DataOutputStream lOut = new DataOutputStream(lSocket.getOutputStream());
             mOut = lOut;
@@ -226,8 +226,7 @@ final class SelfTest {
             // Handshake, as a client speaking exactly this server's protocol.
             int lProtocol = App.VERSION.getProtocolMax();
             JvmStreams.write(new AuthenticationCommand(new ProgramVersion(App.VERSION.getRelease(),
-                    App.VERSION.getBuild(), lProtocol, lProtocol),
-                    App.getPreferences().get("password", CommandConnection.DEFAULT_PASSWORD)), lOut);
+                    App.VERSION.getBuild(), lProtocol, lProtocol), ""), lOut);
             lOut.flush();
             lIn.readByte();     // command type
             AuthenticationCommandResponse lResponse = AuthenticationCommandResponse.parse(JvmStreams.reader(lIn));

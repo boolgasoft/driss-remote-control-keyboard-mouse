@@ -67,6 +67,9 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
 
         val lPaint = mWheelPaint
         lPaint.reset()
+        // reset() clears the anti-aliasing: the text, turned a quarter, came out jagged on
+        // low-density screens (a 10" tablet)
+        lPaint.isAntiAlias = true
         val lViewW = width.toFloat()
         val lViewH = height.toFloat()
         val lDensity = resources.displayMetrics.density

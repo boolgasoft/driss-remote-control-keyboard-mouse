@@ -18,7 +18,15 @@ kotlin {
     }
 
     sourceSets {
+        jvmMain.dependencies {
+            // SRP-6a for the pairing (lightweight API, no JCA provider registered: Android has its
+            // own Bouncy Castle inside); the server adds bcpkix for its certificate
+            api("org.bouncycastle:bcprov-jdk18on:1.87")
+        }
         commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
+        jvmTest.dependencies {
             implementation(kotlin("test"))
         }
     }

@@ -32,6 +32,15 @@ class DataWriter {
         writeByte(value)
     }
 
+    /** Bytes, after their count on two bytes (at most 65535). */
+    fun writeBytes(value: ByteArray) {
+        require(value.size <= 0xFFFF) { "Too many bytes: ${value.size}" }
+        writeShort(value.size)
+        for (lByte in value) {
+            writeByte(lByte.toInt())
+        }
+    }
+
     /**
      * As DataOutputStream.writeUTF: the length in bytes on two bytes, then Java's modified
      * UTF-8 -- NUL on two bytes, a character outside the basic plane as its two UTF-16

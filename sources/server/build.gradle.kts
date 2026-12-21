@@ -72,6 +72,13 @@ dependencies {
     implementation("net.java.dev.jna:jna-platform:5.19.1")
     // the look of the windows (Swing), in the colours of the graphite skin
     implementation("com.formdev:flatlaf:3.5.4")
+    // the machine key's self-signed certificate (the JDK has no public API to make one)
+    implementation("org.bouncycastle:bcpkix-jdk18on:1.87")
+    testImplementation(kotlin("test"))
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 // driss.jar runs with "java -jar driss.jar". DRISS's own code is all inside it, the shared
