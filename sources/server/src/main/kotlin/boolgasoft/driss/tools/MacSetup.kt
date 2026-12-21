@@ -175,6 +175,42 @@ object MacSetup {
         }, "accessibility").apply { isDaemon = true }.start()
     }
 
+    // ---- the uninstall ------------------------------------------------------------------
+
+    /**
+     * Removes DRISS from this account of the Mac, as the installers of the other systems do:
+     * macOS tells no program when its app goes to the bin, so this is the way to leave nothing
+     * behind. The LaunchAgent, the computer's key and the paired devices ([dataFolder]), the
+     * preferences ([preferences]), then the app itself, to the bin. Null when done, else what
+     * failed: the app could not go to the bin (the rest is gone).
+     */
+    @JvmStatic
+    fun uninstall(dataFolder: File, preferences: java.util.prefs.Preferences): String? {
+        val lLauncher = appLauncher() ?: return "not DRISS.app"
+        AGENT.delete()
+        if (!dataFolder.deleteRecursively()) {
+            println("macOS: $dataFolder not removed whole")
+        }
+        try {
+            preferences.removeNode()
+            preferences.flush()
+        } catch (e: Exception) {
+            println("macOS: preferences not removed: $e")
+        }
+        // …/DRISS.app/Contents/MacOS/DRISS: the app, three levels up
+        val lApp = File(lLauncher).parentFile.parentFile.parentFile
+        return try {
+            if (java.awt.Desktop.getDesktop().moveToTrash(lApp)) {
+                println("macOS: DRISS removed, $lApp in the bin")
+                null
+            } else {
+                "$lApp"
+            }
+        } catch (e: Exception) {
+            "$lApp: $e"
+        }
+    }
+
     // ---- helpers ------------------------------------------------------------------------
 
     private fun uid(): String = run("id", "-u").trim()

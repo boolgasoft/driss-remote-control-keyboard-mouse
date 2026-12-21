@@ -17,6 +17,8 @@ class TcpConnectPref : ConnectPref() {
         editor.putInt("connection_${position}_port", port)
     }
 
+    override fun address(): String = "$host:$port"
+
     @Throws(IOException::class)
     override fun connect(key: PhoneKey.Loaded): TlsConnection =
         TlsConnection.connect(host, port, key.keys, key.publicKey, serverKey)

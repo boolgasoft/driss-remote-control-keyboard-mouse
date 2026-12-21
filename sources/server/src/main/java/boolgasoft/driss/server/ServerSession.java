@@ -322,6 +322,11 @@ public class ServerSession {
         return mProtocol;
     }
     
+    /** The phone's key, as seen in the TLS session. */
+    public String getPhoneFingerprint() {
+        return mPhoneFingerprint;
+    }
+
     public void close() {
         if (!mIsStarted) {
             return;

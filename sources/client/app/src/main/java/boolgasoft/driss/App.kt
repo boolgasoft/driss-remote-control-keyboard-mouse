@@ -283,7 +283,9 @@ class App : Application() {
                     }
                 }
                 if (lGaveUp) {
-                    showToast(R.string.text_connection_refused)
+                    // nothing answered: the computer off, the server stopped, the wrong address
+                    showToast(sInstance.getString(R.string.text_server_unreachable, lConnPref.name,
+                        lConnPref.address()))
                     return
                 }
                 if (lConnection == null) {
@@ -482,7 +484,9 @@ class App : Application() {
             sToastHandler.post {
                 sToast?.cancel()
 
-                val lToast = Toast.makeText(sInstance, message, Toast.LENGTH_SHORT)
+                // the longest Android allows for a message of several lines: time to read it
+                val lLong = message.contains('\n') || message.length > 40
+                val lToast = Toast.makeText(sInstance, message, if (lLong) Toast.LENGTH_LONG else Toast.LENGTH_SHORT)
                 sToast = lToast
                 lToast.setMargin(0f, 0f)
                 lToast.setGravity(Gravity.CENTER, 0, 0)

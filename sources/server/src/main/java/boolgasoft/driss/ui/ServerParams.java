@@ -33,7 +33,7 @@ import boolgasoft.driss.update.UpdateInstall;
 
 /**
  * The server's window: what the user comes for -- the address to type in the device, and
- * whether the server listens -- then the password and the log.
+ * whether the server listens -- then the phones allowed and the log.
  *
  * In the colours of the client's graphite skin: FlatLaf, its dark look recoloured
  * (themes/FlatDarkLaf.properties), and a slate header with the icon. Every colour is in the
@@ -237,18 +237,24 @@ public class ServerParams extends JFrame {
             lSession.addItemListener(e ->
                     boolgasoft.driss.tools.MacSetup.setStartsWithSession(lSession.isSelected()));
             lBody.add(left(lSession));
+            // no uninstaller on macOS: the app to the bin leaves its files behind
+            lBody.add(Box.createVerticalStrut(8));
+            JButton lUninstall = new JButton(Texts.get("mac.uninstall"));
+            style(lUninstall, "link");
+            lUninstall.addActionListener(e -> uninstallMac(lThis));
+            lBody.add(left(lUninstall));
         }
         this.add(lBody, BorderLayout.CENTER);
 
         //----------------------------------------------------------------------------
-        // Buttons: the password, the log (and from it, the keyboard check)
+        // Buttons: the phones allowed, the log (and from it, the keyboard check)
         //----------------------------------------------------------------------------
 
         JPanel lButtons = new JPanel(new GridLayout(1, 2, 12, 0));
         lButtons.setBorder(BorderFactory.createEmptyBorder(12, 18, 18, 18));
-        JButton lPasswordButton = new JButton(Texts.get("server.password"));
-        lPasswordButton.addActionListener(e -> changePassword(lThis));
-        lButtons.add(lPasswordButton);
+        JButton lPhonesButton = new JButton(Texts.get("server.devices"));
+        lPhonesButton.addActionListener(e -> PhonesDialog.open(lThis));
+        lButtons.add(lPhonesButton);
         JButton lLogButton = new JButton(Texts.get("server.log"));
         lLogButton.addActionListener(e -> new LogDlg(lThis));
         lButtons.add(lLogButton);
@@ -286,10 +292,18 @@ public class ServerParams extends JFrame {
      * dialogs of the main window, and those of the startup (StartupWarning), without owner.
      */
     static JDialog dialogOf(java.awt.Component pOwner, JOptionPane pPane, String pTitle) {
-        JDialog lDialog = pPane.createDialog(pOwner, pTitle);
+        JDialog lDialog = pPane.createDialog(pOwner, titled(pTitle));
         pPane.applyComponentOrientation(Texts.orientation());
         dress(lDialog, pPane);
         return lDialog;
+    }
+
+    /**
+     * A window's title, with the program's name first: a code, a question, shown over other
+     * programs' windows, must say who asks (the colours alone do not).
+     */
+    static String titled(String pTitle) {
+        return pTitle.startsWith(App.getName()) ? pTitle : App.getName() + " - " + pTitle;
     }
 
     /**
@@ -329,6 +343,11 @@ public class ServerParams extends JFrame {
             if (((JButton) pComponent).getText() != null && !((JButton) pComponent).getText().isEmpty()) {
                 style((JButton) pComponent, "dark");
             }
+            return;
+        }
+        if (pComponent instanceof javax.swing.table.JTableHeader) {
+            // dark like the buttons: a table's titles stand out over its rows
+            ((JComponent) pComponent).putClientProperty("FlatLaf.styleClass", "dark");
             return;
         }
         if (pComponent instanceof javax.swing.AbstractButton) {
@@ -529,25 +548,18 @@ public class ServerParams extends JFrame {
         }
     }
 
-    private void changePassword(JFrame pOwner) {
-        // masked, with "Show": the password is read here to be typed in the device, but not
-        // shown to whoever looks at the screen
-        JPasswordField lField = new JPasswordField(
-                preferences.get("password", CommandConnection.DEFAULT_PASSWORD), 20);
-        char lEcho = lField.getEchoChar();
-        JCheckBox lShow = new JCheckBox(Texts.get("server.showPassword"));
-        lShow.addItemListener(pEvent -> lField.setEchoChar(lShow.isSelected() ? (char) 0 : lEcho));
-        JPanel lPanel = new JPanel(new BorderLayout(0, 4));
-        lPanel.add(new JLabel(Texts.get("server.password")), BorderLayout.NORTH);
-        lPanel.add(lField, BorderLayout.CENTER);
-        lPanel.add(lShow, BorderLayout.SOUTH);
-        // the password itself, left to right like any text typed in latin
-        lField.putClientProperty(LEFT_TO_RIGHT, Boolean.TRUE);
-        JOptionPane lPane = new JOptionPane(lPanel, JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION);
-        show(pOwner, lPane, Texts.get("server.password"));
-        if (Integer.valueOf(JOptionPane.OK_OPTION).equals(lPane.getValue())) {
-            preferences.put("password", new String(lField.getPassword()));
+    /** macOS: removes DRISS from this account, after a confirmation, then quits. */
+    private void uninstallMac(JFrame pOwner) {
+        if (!confirm(pOwner, Texts.get("mac.uninstallConfirm"), Texts.get("mac.uninstall"))) {
+            return;
         }
+        String lFailed = boolgasoft.driss.tools.MacSetup.uninstall(
+                boolgasoft.driss.pairing.MachineIdentity.defaultFolder(), App.getPreferences());
+        if (lFailed != null) {
+            message(pOwner, Texts.format("mac.uninstallFailed", lFailed), Texts.get("mac.uninstall"),
+                    JOptionPane.WARNING_MESSAGE);
+        }
+        App.exit();
     }
 
     private void changePort(JFrame pOwner) {

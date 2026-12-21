@@ -120,6 +120,17 @@ public class ServerConnection {
         }
     }
     
+    /** Ends the sessions of the phone whose key is pFingerprint: it was removed from the list. */
+    public void disconnect(String pFingerprint) {
+        synchronized (mSessionList) {
+            for (ServerSession lSession : mSessionList) {
+                if (pFingerprint.equals(lSession.getPhoneFingerprint())) {
+                    lSession.close();
+                }
+            }
+        }
+    }
+
     public void close() {
         if (!mIsStarted) {
             return;

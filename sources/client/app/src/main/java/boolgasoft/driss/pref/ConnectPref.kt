@@ -30,6 +30,9 @@ abstract class ConnectPref : Comparable<ConnectPref> {
     @Throws(IOException::class)
     abstract fun connect(key: PhoneKey.Loaded): TlsConnection
 
+    /** Where the computer is reached, as the user typed it ("192.168.1.17:64788"). */
+    abstract fun address(): String
+
     override fun compareTo(other: ConnectPref): Int = name.compareTo(other.name)
 
     companion object {

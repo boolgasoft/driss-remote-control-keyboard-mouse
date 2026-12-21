@@ -173,6 +173,14 @@ EOF
 
 # The updates in one tap: the folder the servers drop a new version into, and the systemd units
 # that install it as root.
+# The computer's key and the paired phones, common to every account: the server of each one
+# reads the key and replaces the list (written aside, then renamed: the folder must be writable,
+# and not sticky). Removed at uninstall, like everything DRISS added.
+setup_pairing() {
+    mkdir -p "$STATE_DIR/pairing"
+    chmod 777 "$STATE_DIR/pairing"
+}
+
 setup_updates() {
     mkdir -p "$STATE_DIR/incoming" "$STATE_DIR/update"
     chmod 755 "$STATE_DIR"
@@ -340,6 +348,7 @@ stop_servers
 replace || die "DRISS $VERSION does not start on this computer: nothing changed."
 write_menu_entry
 setup_updates
+setup_pairing
 setup_uinput
 setup_firewall
 
