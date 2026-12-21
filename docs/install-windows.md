@@ -47,7 +47,10 @@ For those who want to know, or to check:
 - the firewall rule **DRISS**: `DRISS.exe` may receive connections (TCP, private and domain
   networks). On any port: the port can be changed in the server's window.
 
-The settings of the server (port, password) are kept in your user account, not in this folder.
+- the folder `C:\ProgramData\DRISS`: the computer's key and the paired devices, common to every
+  account of the computer (see [Security](security.md#where-the-keys-are)).
+
+The settings of the server (port) are kept in your user account.
 
 ## 2. Updates
 
@@ -68,7 +71,8 @@ What the update did is written in the server's log, its lines starting with `upd
 ## 3. Uninstall
 
 Settings > Apps > Installed apps > **DRISS** > Uninstall. It stops the server, and removes the
-folder, the two tasks and the firewall rule. The settings stay in your user account.
+folders, the two tasks and the firewall rule: the computer's key and the paired devices go
+too. The settings stay in your user account.
 
 ## Windows running as administrator
 

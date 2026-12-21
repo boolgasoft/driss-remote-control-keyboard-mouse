@@ -17,8 +17,8 @@ Only the latest release is supported: fixes go into the next one.
 
 These are documented in the README and are not bugs:
 
-- the connection between the app and the server is **not encrypted**: use DRISS on a network
-  you trust;
-- the default password is `azerty`: change it in the server's settings;
+- on Windows and Linux, the computer's key and the list of paired devices are **common to every
+  account** of the computer: any local account can read the key and change the list;
+- Android 6 to 9 connect through TLS 1.2 (restricted to its strong settings), having no TLS 1.3;
 - Windows does not let simulated input reach its secure desktop (UAC prompt, lock screen), nor
   windows running as administrator unless the server does too.

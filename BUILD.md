@@ -136,7 +136,8 @@ java -jar driss.jar
 (`UnsupportedClassVersionError`). During development, `./gradlew :server:run` runs it without
 the jar.
 
-At startup the server listens on port **64788**, password `azerty`. Its output goes to its log,
+At startup the server listens on port **64788**; the first device that connects pairs with the
+code it shows (see [Security](docs/security.md)). Its output goes to its log,
 which its window shows (**Log**), and which is written to `<temp>/driss-<user>/driss.log`
 (`%TEMP%\driss-<user>` on Windows).
 

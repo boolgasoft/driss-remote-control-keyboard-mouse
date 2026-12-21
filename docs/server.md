@@ -6,6 +6,10 @@ window opens from the app (**menu ⋮ > Bring server to front**).
 
 **Closing the window stops the server** (it asks first).
 
+**A new device** connecting for the first time: the server shows a code, by itself, above the
+other windows; type it on the device (see [Security](security.md)). The server's windows all
+have **D.R.I.S.S.** at the start of their title.
+
 ## Its window
 
 - **The state**: *Listening* when the server waits for the app. *Port … unavailable*: another
@@ -16,8 +20,8 @@ window opens from the app (**menu ⋮ > Bring server to front**).
   one of the network the phone is on.
 - **Port** (`64788` by default), and **Change** to set another one. The server must be restarted
   for a new port to apply, and the app given the same port.
-- **Password**: changes the password the app must give (`azerty` until you change it: change it,
-  see [Security](security.md)). **Show** displays it while you type it.
+- **Devices**: the phones and tablets paired with the computer, their last connection; **Remove**
+  one, or **Pair a device** (pairing open for 5 minutes). See [Security](security.md).
 - **Log**: what the server did, see below.
 - **Update**: a new version, when there is one: **Install** it (Windows and Linux, installed
   with the installer; macOS, the app), or **View** its release page. **Check for updates**: once
@@ -26,7 +30,7 @@ window opens from the app (**menu ⋮ > Bring server to front**).
   [Installing on Linux](install-linux.md#updates) and
   [Installing on macOS](install-macos.md#updates).
 
-The settings (port, password) are kept from one start to the next.
+The settings (port) are kept from one start to the next.
 
 ## The log
 

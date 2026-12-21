@@ -44,6 +44,8 @@ No Java to install: DRISS brings its own.
   The start of a server installed earlier from the zip is replaced.
 - **The updates in one tap** (below): a folder `/var/lib/driss` and a systemd service,
   `driss-update`.
+- **A folder `/var/lib/driss/pairing`**: the computer's key and the paired devices, common to
+  every account (see [Security](security.md#where-the-keys-are)).
 
 What it adds to the system (the access to `/dev/uinput`, the firewall's rule) is listed in
 `/var/lib/driss/added`: the uninstaller offers to remove exactly that.
@@ -66,8 +68,8 @@ Installing a newer `.run` by hand does the same, and keeps your choices.
 sudo sh /opt/driss/uninstall.sh
 ```
 
-It removes the program, its menu entry, its updates and the start with the session (of every
-user). Then it asks whether to remove the access to `/dev/uinput` and the firewall's rule that
+It removes the program, its menu entry, its updates, the computer's key and the paired devices,
+and the start with the session (of every user). Then it asks whether to remove the access to `/dev/uinput` and the firewall's rule that
 the installer added: other programs, or DRISS for another user of the computer, may need them.
 
 ### What the access to `/dev/uinput` means
@@ -76,7 +78,8 @@ Members of the `uinput` group can create a virtual keyboard and mouse. That is w
 but the right is yours, not DRISS's: **any program you run** gets it too, and could type in any
 window, a terminal where you ran `sudo` included. It does **not** let a program read what you
 type, nor become root. ydotool, Steam Input or input-remapper ask for the same access. The DRISS
-server opens that to the network: change its password (see [Security](security.md)).
+server opens that to the network, to the devices paired with it only (see
+[Security](security.md)).
 
 **GNOME has no notification area**: the server then runs without an icon. Its window opens from
 the app, once connected (menu ⋮ > Bring server to front).
@@ -160,7 +163,7 @@ Things to know:
   mouse, that is, record what is typed.
 
 Anyone who can write to `/dev/uinput` can type anything in any session, and the DRISS server
-opens that to the network: change its password (see [Security](security.md)).
+opens that to the network, to the devices paired with it only (see [Security](security.md)).
 
 #### Undoing it
 

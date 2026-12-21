@@ -47,10 +47,18 @@ In the app: **menu ⋮ > Remote computers**, then **New**, and fill in:
 | Name | a name of your choice ("Living room") |
 | Address | the address shown by the server's window |
 | Port | `64788`, unless you changed it in the server |
-| Password | the server's password (`azerty` until you change it; see [Security](security.md)) |
 
 **Save**, then tap the computer in the list to choose it, and go back to the main screen: the
-app connects to it. "Connection established" says it worked.
+app connects to it.
+
+**The first time**, the computer shows a six-digit code, and the app asks for it: type it, then
+**OK**. "Paired with …" says it worked; the next times, "Connected to …", with the server's
+version and the encryption (TLS 1.3, or TLS 1.2 on Android 6 to 9). The first device paired
+with a computer needs nothing more; for another one, open pairing first from a device already
+paired (**menu ⋮ > Add a device**), then connect the new one. See [Security](security.md).
+
+The computer's entry shows its **Pairing** (paired, with the start of the computer's key, or
+not yet) and the **Encryption** of the last connection.
 
 In the list, a **long press** on a computer offers **Use**, **Edit** and **Remove**.
 
@@ -71,7 +79,9 @@ The **menu ⋮** offers:
 - **Settings**;
 - **Bring server to front**: opens the server's window on the computer (useful under GNOME,
   which has no notification area, or to take back control from a window that blocks DRISS);
-- **My layouts**: the keyboard layout of the phone.
+- **My layouts**: the keyboard layout of the phone;
+- **Add a device**: opens pairing on the computer for 5 minutes, for another phone or tablet
+  (see [Security](security.md)).
 
 The app connects when its main screen is shown, and disconnects as soon as you leave it.
 
@@ -105,8 +115,12 @@ is built on.
 
 | Message | Meaning |
 |---|---|
-| Connection refused | the server is not reachable: not started, another address or port, a firewall in the way (see [Troubleshooting](troubleshooting.md)) |
-| Wrong password | the password does not match the server's |
+| Cannot reach … | the computer does not answer: the server not started, another address or port, a firewall in the way (see [Troubleshooting](troubleshooting.md)) |
+| Wrong code | type the code the computer shows again; after 3 tries, it shows a new one |
+| This computer does not accept a new device for now | pairing is closed: open it from a device already paired (menu ⋮ > Add a device), or from the server's window (Devices), then connect again |
+| Another device is pairing with this computer | wait a moment, then connect again |
+| The computer's key has changed | see [Security](security.md#the-computers-key-has-changed) |
+| The encrypted connection failed | the server is probably too old: update it, from the same release as the app |
 | The server is too old | update the server, from the same release as the app |
 | This app is too old | update the app, from the same release as the server |
 | The remote computer cannot handle … | the computer's input language and the phone's layout do not match (see [Keyboard](keyboard.md)) |

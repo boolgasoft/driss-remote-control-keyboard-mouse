@@ -8,7 +8,7 @@ runs on the computer, the **app** on the phone.
 1. **Install the server** on the computer you want to drive:
    [Windows](install-windows.md) · [Linux](install-linux.md) · [macOS](install-macos.md).
 2. **Install the app** on the phone, and add the computer: [The app](app.md).
-3. **Change the password**: [Security](security.md).
+3. **Pair it**: the first time, type in the app the code the computer shows ([Security](security.md)).
 
 Take the server and the app **from the same release**, on the
 [Releases](https://github.com/boolgasoft/driss-remote-control-keyboard-mouse/releases) page.
@@ -22,4 +22,4 @@ Take the server and the app **from the same release**, on the
 ## When something goes wrong
 
 - [Troubleshooting](troubleshooting.md): by what you see.
-- [Security](security.md): the password, the network, the phone.
+- [Security](security.md): pairing, encryption, the network, the phone.

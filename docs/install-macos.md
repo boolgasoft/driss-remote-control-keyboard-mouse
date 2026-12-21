@@ -104,7 +104,9 @@ asked by DRISS itself:
 - `~/Library/LaunchAgents/boolgasoft.driss.plist`, when it starts with the session (the box in
   its window writes or removes it);
 - **DRISS** in *Privacy & Security > Accessibility*, and in the firewall's list if it is on;
-- its settings (port, password), in your user account.
+- its settings (port), in your user account;
+- `~/Library/Application Support/DRISS`: the computer's key and the paired devices, for your
+  account only (see [Security](security.md#where-the-keys-are)).
 
 A server installed earlier from the zip, started with the session by
 `~/Library/LaunchAgents/drissserver.plist`, is stopped and that file removed: the app takes its
@@ -136,13 +138,15 @@ new zip and drag the new DRISS into *Applications*, replacing the former one, as
 
 ### Uninstalling
 
-1. In the window of DRISS, untick **Start with the session**.
-2. Close the window: the server stops.
-3. Drag **DRISS** from *Applications* to the Trash.
-4. If you like, remove DRISS from *Privacy & Security > Accessibility* (select it, then **−**),
+1. In the window of DRISS, click **Uninstall DRISS**, then confirm: it removes the start with
+   the session, the computer's key and the paired devices, and its settings, then puts DRISS in
+   the Trash and stops.
+2. If you like, remove DRISS from *Privacy & Security > Accessibility* (select it, then **−**),
    and from the firewall's list (System Settings > Network > Firewall > Options…).
 
-Its settings stay in your user account.
+macOS tells no program when its app is dragged to the Trash: done that way, DRISS leaves
+`~/Library/LaunchAgents/boolgasoft.driss.plist` and `~/Library/Application Support/DRISS`
+behind; remove them by hand.
 
 ## Without the app
 

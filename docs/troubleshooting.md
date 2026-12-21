@@ -32,7 +32,7 @@ what is wrong.
 
 ## The app cannot connect
 
-The app says **Connection refused**, or nothing happens.
+The app says **Cannot reach …**, or nothing happens.
 
 1. **Is the server listening?** Its window says *Listening*. *Port … unavailable*: another
    program uses the port, often a second DRISS server; stop it. *No network found*: the computer
@@ -59,9 +59,17 @@ Other messages:
 
 | Message | What to do |
 |---|---|
-| Wrong password | type the server's password in the app (menu ⋮ > Remote computers, long press > Edit) |
+| This computer does not accept a new device for now | pairing is closed: from a device already paired, menu ⋮ > Add a device (or the server's window, Devices > Pair a device), then connect again |
+| The computer's key has changed | see [Security](security.md#the-computers-key-has-changed) |
+| The encrypted connection failed | the server is probably too old: update it, from the same release as the app |
 | The server is too old | update the server, from the same release as the app |
 | This app is too old | update the app, from the same release as the server |
+
+## No paired device left
+
+Every paired device lost, reset, or the app installed again: pairing stays closed. Forget the
+paired devices with `--reset-pairings` (see [Security](security.md#the-paired-devices)); the
+next device that connects pairs with the code the computer shows.
 
 ## Connected, but nothing is typed and the pointer does not move
 
