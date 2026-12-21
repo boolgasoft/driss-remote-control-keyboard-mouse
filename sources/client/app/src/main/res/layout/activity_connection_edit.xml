@@ -19,25 +19,27 @@
 			android:textAlignment="viewStart"
 			android:hint="@string/text_new_computer" />
 	</TableRow>
+	<!-- Read only: what the app knows of this computer's key and of the last connection. -->
 	<TableRow>
 		<androidx.appcompat.widget.AppCompatTextView
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
-			android:text="@string/text_password" />
-		<androidx.appcompat.widget.AppCompatEditText
-			android:id="@+id/password"
-			android:inputType="textPassword"
+			android:text="@string/text_pairing_label" />
+		<androidx.appcompat.widget.AppCompatTextView
+			android:id="@+id/pairing_state"
 			android:textAlignment="viewStart"
 			android:layout_width="fill_parent"
 			android:layout_height="wrap_content" />
 	</TableRow>
 	<TableRow>
-		<!-- Masked, with a way to check what was typed. -->
-		<CheckBox
-			android:id="@+id/showPassword"
-			android:layout_column="1"
+		<androidx.appcompat.widget.AppCompatTextView
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
-			android:text="@string/text_show_password" />
+			android:text="@string/text_encryption_label" />
+		<androidx.appcompat.widget.AppCompatTextView
+			android:id="@+id/encryption"
+			android:textAlignment="viewStart"
+			android:layout_width="fill_parent"
+			android:layout_height="wrap_content" />
 	</TableRow>
 </merge>

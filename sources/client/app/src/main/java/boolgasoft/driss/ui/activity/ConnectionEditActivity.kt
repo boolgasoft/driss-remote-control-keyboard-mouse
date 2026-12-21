@@ -1,19 +1,19 @@
 package boolgasoft.driss.ui.activity
 
 import android.os.Bundle
-import android.text.InputType
 import android.view.MenuItem
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.TextView
 import boolgasoft.driss.R
 import boolgasoft.driss.pref.ConnectPref
-import kotlin.math.max
+import boolgasoft.driss.security.Fingerprint
 
 abstract class ConnectionEditActivity : DrissActivity() {
 
     private lateinit var mNameEditText: EditText
-    private lateinit var mPasswordEditText: EditText
+    private lateinit var mPairingText: TextView
+    private lateinit var mEncryptionText: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -25,27 +25,24 @@ abstract class ConnectionEditActivity : DrissActivity() {
         findViewById<Button>(R.id.save).setOnClickListener { finish() }
 
         mNameEditText = findViewById(R.id.name)
-        mPasswordEditText = findViewById(R.id.password)
-        findViewById<CheckBox>(R.id.showPassword).setOnCheckedChangeListener { _, checked ->
-            val lSelection = mPasswordEditText.selectionEnd
-            mPasswordEditText.inputType = InputType.TYPE_CLASS_TEXT or
-                    if (checked) InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD else InputType.TYPE_TEXT_VARIATION_PASSWORD
-            mPasswordEditText.setSelection(max(0, lSelection))
-        }
+        mPairingText = findViewById(R.id.pairing_state)
+        mEncryptionText = findViewById(R.id.encryption)
     }
 
     override fun onResume() {
         super.onResume()
 
         mNameEditText.setText(connPref.name)
-        mPasswordEditText.setText(connPref.password)
+        // the key's first digits, to compare with the computer's if in doubt
+        mPairingText.text = connPref.serverKey?.let { getString(R.string.text_pairing_state_paired, Fingerprint.short(it)) }
+            ?: getString(R.string.text_pairing_state_unpaired)
+        mEncryptionText.text = connPref.tlsVersion?.replace("TLSv", "TLS ") ?: getString(R.string.text_encryption_unknown)
     }
 
     override fun onPause() {
         super.onPause()
 
         connPref.name = mNameEditText.text.toString()
-        connPref.password = mPasswordEditText.text.toString()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {

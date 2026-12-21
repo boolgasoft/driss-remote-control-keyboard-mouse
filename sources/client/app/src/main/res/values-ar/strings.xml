@@ -24,8 +24,7 @@
     <string name="text_connection_established">تم الاتصال</string>
     <string name="text_connection_closed">أُغلق الاتصال</string>
     <string name="text_connection_refused">رُفض الاتصال</string>
-    <string name="text_wrong_password">كلمة المرور غير صحيحة</string>
-    <string name="text_connected_server">متصل\nالخادم %1$s (%2$s)</string>
+    <string name="text_connected_server">متصل بـ «%1$s»\nالخادم %2$s (%3$s)\nمشفّر (%4$s)</string>
     <string name="text_server_too_old">الخادم قديم جدًا\nالخادم %1$s: البروتوكولات من %2$s إلى %3$s\nهذا التطبيق %4$s: البروتوكولات من %5$s إلى %6$s\nحدّث الخادم على الحاسوب البعيد</string>
     <string name="text_app_too_old">هذا التطبيق قديم جدًا\nالخادم %1$s: البروتوكولات من %2$s إلى %3$s\nهذا التطبيق %4$s: البروتوكولات من %5$s إلى %6$s\nحدّث التطبيق</string>
     <string name="text_about">حول</string>
@@ -74,10 +73,8 @@
     </string-array>
     <string name="text_remote_computer">الحاسوب البعيد</string>
     <string name="text_name">الاسم:</string>
-    <string name="text_password">كلمة المرور:</string>
     <string name="text_address">العنوان:</string>
     <string name="text_port">المنفذ:</string>
-    <string name="text_show_password">إظهار كلمة المرور</string>
     <string name="text_save">حفظ</string>
     <string name="text_cancel">إلغاء</string>
     <string name="text_number_range">رقم من %1$s إلى %2$s.</string>
@@ -99,4 +96,25 @@
     <string name="text_update_allow_install">اسمح لـ DRISS بتثبيت التطبيقات، ثم اضغط «تثبيت» مرة أخرى.</string>
     <string name="text_update_failed">فشل التحديث: %1$s</string>
     <string name="text_update_installing">جارٍ تثبيت DRISS %1$s… سيُغلق التطبيق: افتحه من جديد بعد ذلك.</string>
+    <string name="text_paired_server">تم الإقران مع «%1$s»\nالخادم %2$s (%3$s)\nمشفّر (%4$s)</string>
+    <string name="text_phone_key_failed">مفتاح الهاتف غير متاح: %1$s</string>
+    <string name="text_server_key_changed_title">تغيّر مفتاح الحاسوب</string>
+    <string name="text_server_key_changed">لم يعد «%1$s» يقدّم المفتاح المحفوظ عند الإقران.\n\nإذا أُعيد تثبيت DRISS على هذا الحاسوب، فأقرنه من جديد. وإلا فربما ينتحل جهاز آخر صفته: لا تتابع.</string>
+    <string name="text_pair_again">الإقران من جديد</string>
+    <string name="text_server_tls_failed">فشل الاتصال المشفّر.\nربما يكون خادم DRISS على هذا الحاسوب قديمًا جدًا: حدّثه.</string>
+    <string name="text_pairing_title">الإقران مع «%1$s»</string>
+    <string name="text_pairing_prompt">اكتب الرمز المعروض على الحاسوب:</string>
+    <string name="text_pairing_wrong_code">رمز خاطئ: بقيت %1$d محاولة.</string>
+    <string name="text_pairing_new_code">يُعرض رمز جديد على الحاسوب.</string>
+    <string name="text_pairing_closed">لا يقبل هذا الحاسوب هاتفًا جديدًا حاليًا.\nافتح الإقران من هاتف مقترن من قبل: القائمة ⋮ > إضافة هاتف.</string>
+    <string name="text_pairing_busy">هاتف آخر يُقرن مع هذا الحاسوب.\nأعد المحاولة بعد قليل.</string>
+    <string name="text_pairing_proof_failed">لم يُثبت الحاسوب أنه يعرف الرمز: أُلغي الإقران.</string>
+    <string name="text_add_phone">إضافة هاتف</string>
+    <string name="text_add_phone_done">يقبل الحاسوب هاتفًا جديدًا لمدة 5 دقائق: اربطه الآن.</string>
+    <string name="text_add_phone_not_connected">اتصل بالحاسوب أولًا.</string>
+    <string name="text_pairing_label">الإقران:</string>
+    <string name="text_pairing_state_paired">مقترن (المفتاح %1$s)</string>
+    <string name="text_pairing_state_unpaired">ليس بعد: سيُطلب الرمز المعروض على الحاسوب عند الاتصال التالي</string>
+    <string name="text_encryption_label">التشفير:</string>
+    <string name="text_encryption_unknown">لم يتصل بعد</string>
 </resources>

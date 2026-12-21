@@ -106,8 +106,9 @@ class SingleKeyManager(
 
     private fun aliasFor(keyType: String?): String? = if (keyType == null || keyType == mAlgorithm) DrissTls.ALIAS else null
 
+    // Android names some client key types "EC_EC", "EC_RSA" (the key, then the signer)
     override fun chooseClientAlias(keyType: Array<out String>?, issuers: Array<out java.security.Principal>?, socket: Socket?): String? =
-        if (keyType == null || keyType.any { it == mAlgorithm }) DrissTls.ALIAS else null
+        if (keyType == null || keyType.any { it == mAlgorithm || it.startsWith(mAlgorithm + "_") }) DrissTls.ALIAS else null
 
     override fun chooseServerAlias(keyType: String?, issuers: Array<out java.security.Principal>?, socket: Socket?): String? =
         aliasFor(keyType)

@@ -23,8 +23,7 @@
     <string name="text_connection_established">Connexion établie</string>
     <string name="text_connection_closed">Connexion fermée</string>
     <string name="text_connection_refused">Connexion refusée</string>
-    <string name="text_wrong_password">Mot de passe incorrect</string>
-    <string name="text_connected_server">Connecté\nServeur %1$s (%2$s)</string>
+    <string name="text_connected_server">Connecté à « %1$s »\nServeur %2$s (%3$s)\nChiffré (%4$s)</string>
     <string name="text_server_too_old">Le serveur est trop ancien\nServeur %1$s : protocoles %2$s à %3$s\nCette application %4$s : protocoles %5$s à %6$s\nMettez à jour le serveur de l\'ordinateur distant</string>
     <string name="text_app_too_old">Cette application est trop ancienne\nServeur %1$s : protocoles %2$s à %3$s\nCette application %4$s : protocoles %5$s à %6$s\nMettez à jour l\'application</string>
     <string name="text_about">À propos</string>
@@ -73,10 +72,8 @@
     </string-array>
     <string name="text_remote_computer">Ordinateur distant</string>
     <string name="text_name">Nom :</string>
-    <string name="text_password">Mot de passe :</string>
     <string name="text_address">Adresse :</string>
     <string name="text_port">Port :</string>
-    <string name="text_show_password">Afficher le mot de passe</string>
     <string name="text_save">Enregistrer</string>
     <string name="text_cancel">Annuler</string>
     <string name="text_number_range">Un nombre de %1$s à %2$s.</string>
@@ -98,4 +95,25 @@
     <string name="text_update_allow_install">Autorisez DRISS à installer des applications, puis touchez à nouveau Installer.</string>
     <string name="text_update_failed">La mise à jour a échoué : %1$s</string>
     <string name="text_update_installing">Installation de DRISS %1$s… L\'application va se fermer : rouvrez-la ensuite.</string>
+    <string name="text_paired_server">Appairé avec « %1$s »\nServeur %2$s (%3$s)\nChiffré (%4$s)</string>
+    <string name="text_phone_key_failed">La clé du téléphone est indisponible : %1$s</string>
+    <string name="text_server_key_changed_title">La clé de l\'ordinateur a changé</string>
+    <string name="text_server_key_changed">« %1$s » ne présente plus la clé retenue à l\'appairage.\n\nSi DRISS a été réinstallé sur cet ordinateur, appairez-le de nouveau. Sinon, un autre appareil se fait peut-être passer pour lui : ne continuez pas.</string>
+    <string name="text_pair_again">Appairer de nouveau</string>
+    <string name="text_server_tls_failed">La connexion chiffrée a échoué.\nLe serveur DRISS de cet ordinateur est peut-être trop ancien : mettez-le à jour.</string>
+    <string name="text_pairing_title">Appairer avec « %1$s »</string>
+    <string name="text_pairing_prompt">Tapez le code affiché sur l\'ordinateur :</string>
+    <string name="text_pairing_wrong_code">Code faux : encore %1$d essai(s).</string>
+    <string name="text_pairing_new_code">Un nouveau code est affiché sur l\'ordinateur.</string>
+    <string name="text_pairing_closed">Cet ordinateur n\'accepte pas de nouveau téléphone pour l\'instant.\nOuvrez l\'appairage depuis un téléphone déjà appairé : menu ⋮ > Ajouter un téléphone.</string>
+    <string name="text_pairing_busy">Un autre téléphone s\'appaire avec cet ordinateur.\nRéessayez dans un instant.</string>
+    <string name="text_pairing_proof_failed">L\'ordinateur n\'a pas prouvé qu\'il connaît le code : appairage annulé.</string>
+    <string name="text_add_phone">Ajouter un téléphone</string>
+    <string name="text_add_phone_done">L\'ordinateur accepte un nouveau téléphone pendant 5 minutes : connectez-le maintenant.</string>
+    <string name="text_add_phone_not_connected">Connectez-vous d\'abord à l\'ordinateur.</string>
+    <string name="text_pairing_label">Appairage :</string>
+    <string name="text_pairing_state_paired">appairé (clé %1$s)</string>
+    <string name="text_pairing_state_unpaired">pas encore : le code affiché sur l\'ordinateur sera demandé à la prochaine connexion</string>
+    <string name="text_encryption_label">Chiffrement :</string>
+    <string name="text_encryption_unknown">pas encore connecté</string>
 </resources>

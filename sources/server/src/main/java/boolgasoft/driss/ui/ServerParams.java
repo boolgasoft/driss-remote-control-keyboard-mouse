@@ -493,7 +493,9 @@ public class ServerParams extends JFrame {
                 UpdateInstall.install(lRelease, pStep -> {
                     String lKey = (pStep == UpdateInstall.Step.DOWNLOADING) ? "update.downloading" : "update.installing";
                     SwingUtilities.invokeLater(() -> {
-                        mUpdateLabel.setText(Texts.format(lKey, lRelease.getVersion()));
+                        // two lines rather than a wider window
+                        mUpdateLabel.setText("<html>" + Texts.format(lKey, lRelease.getVersion())
+                                .replace("\n", "<br>") + "</html>");
                         fitSize();
                     });
                     return kotlin.Unit.INSTANCE;
