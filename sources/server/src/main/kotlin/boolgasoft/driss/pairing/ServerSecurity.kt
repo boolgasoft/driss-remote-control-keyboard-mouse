@@ -47,11 +47,16 @@ class ServerSecurity(
  * The pairing of one unknown phone, in its session: requests, challenges, proofs. The session
  * gives it the commands it receives before the phone is known.
  */
-class PairingExchange(
+class PairingExchange @JvmOverloads constructor(
     private val security: ServerSecurity,
     private val connection: CommandConnection,
     /** The phone's key, as seen in the TLS session. */
     private val phoneFingerprint: String,
+    /**
+     * The phone is already in the list: it asks again for the computer's key (its entry in the
+     * app was made anew), whether pairing is open or not.
+     */
+    private val known: Boolean = false,
 ) {
     private var mName = "?"
     private var mTry: PairingSrp.Server? = null
@@ -59,7 +64,7 @@ class PairingExchange(
     /** A code is asked for: a challenge, or a refusal. Writes the answers itself. */
     fun request(command: PairingRequestCommand): Answer {
         mName = PhoneName.clean(command.phoneName)
-        return when (val lRequest = security.window.request(this, mName, security.phones.isEmpty())) {
+        return when (val lRequest = security.window.request(this, mName, security.phones.isEmpty(), known)) {
             is PairingWindow.Request.Busy -> result(PairingResultCommand.STATUS_BUSY, Answer.HANG_UP)
             is PairingWindow.Request.Closed -> result(PairingResultCommand.STATUS_CLOSED, Answer.HANG_UP)
             is PairingWindow.Request.Code -> {
@@ -80,7 +85,7 @@ class PairingExchange(
         val lServerProof = lTry.verify(command.clientPublic, command.clientProof)
         if (lServerProof != null) {
             security.phones.add(phoneFingerprint, mName)
-            security.window.succeeded(this)
+            security.window.succeeded(this, known)
             println("pairing: $mName paired, " + Fingerprint.short(phoneFingerprint))
             connection.write(PairingResultCommand(PairingResultCommand.STATUS_PAIRED, lServerProof, 0))
             return Answer.PAIRED

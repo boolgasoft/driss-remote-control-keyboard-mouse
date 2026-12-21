@@ -167,6 +167,21 @@ class PairingEndToEndTest {
     }
 
     @Test
+    fun aKnownPhoneLearnsTheServerKeyAgainWhilePairingIsClosed() {
+        // its entry for this computer made anew in the app: no server key kept
+        val lPhone = Phone()
+        pair(lPhone)
+        val lSession = connect(lPhone)
+        assertEquals(AuthenticationCommandResponse.STATUS_OK, lSession.authenticate())
+        assertEquals(PairingResultCommand.STATUS_PAIRED, lSession.tryCode(mScreen).status)
+        lSession.close()
+        // and pairing is still closed to strangers
+        val lStranger = connect(Phone())
+        assertEquals(AuthenticationCommandResponse.STATUS_PAIRING_CLOSED, lStranger.authenticate())
+        lStranger.close()
+    }
+
+    @Test
     fun anUnknownPhoneIsRefusedOnceAPhoneIsPaired() {
         pair(Phone())
         val lStranger = connect(Phone())

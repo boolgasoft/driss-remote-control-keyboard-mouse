@@ -27,12 +27,25 @@ import boolgasoft.driss.protocol.CommandConnection
 import boolgasoft.driss.protocol.DataWriter
 import boolgasoft.driss.protocol.ICommandReceiver
 import boolgasoft.driss.protocol.KeyboardStatusCommand
+import boolgasoft.driss.protocol.OpenPairingCommand
+import boolgasoft.driss.protocol.PairingChallengeCommand
+import boolgasoft.driss.protocol.PairingProofCommand
+import boolgasoft.driss.protocol.PairingRequestCommand
+import boolgasoft.driss.protocol.PairingResultCommand
 import boolgasoft.driss.protocol.ProgramVersion
+import boolgasoft.driss.protocol.SocketTransport
+import boolgasoft.driss.pref.ConnectPref
+import boolgasoft.driss.security.Fingerprint
+import boolgasoft.driss.security.PairingSrp
+import boolgasoft.driss.security.PhoneKey
+import boolgasoft.driss.security.TlsConnection
+import boolgasoft.driss.security.UnexpectedKeyException
 import boolgasoft.driss.ui.settings.DrissSettings
 import boolgasoft.driss.update.AppUpdateCheck
 import java.io.EOFException
 import java.io.IOException
 import java.util.concurrent.LinkedBlockingQueue
+import javax.net.ssl.SSLException
 
 class App : Application() {
 
@@ -119,6 +132,30 @@ class App : Application() {
         private val sConnectionLock = Any()
         private var sCommandConnection: CommandConnection? = null
 
+        /** The TLS connection under sCommandConnection: the keys it saw, its version. */
+        @Volatile
+        private var sTls: TlsConnection? = null
+
+        /** The entry of the computer of the current connection. */
+        @Volatile
+        private var sConnectedPref: ConnectPref? = null
+
+        /** Pairing: the server's first answer, kept until paired; then its challenge and the try. */
+        @Volatile
+        private var sPairingAuth: AuthenticationCommandResponse? = null
+        @Volatile
+        private var sPairingChallenge: PairingChallengeCommand? = null
+        @Volatile
+        private var sPairingTry: PairingSrp.Client? = null
+
+        /** What to say when the next code is asked (a wrong code...). */
+        @Volatile
+        private var sPairingNote: String? = null
+
+        /** The screen in front, for what the connection asks of it. */
+        @Volatile
+        private var sEvents: ConnectionEvents? = null
+
         /** A thread is trying to connect. */
         private var sConnecting = false
 
@@ -172,6 +209,10 @@ class App : Application() {
         private fun closeCommandConnectionAsync() {
             sServerInfo = null
             sServerKeyboard.reset()
+            sTls = null
+            sPairingAuth = null
+            sPairingChallenge = null
+            sPairingTry = null
             synchronized(sConnectionLock) {
                 val lConnection = sCommandConnection
                 if (lConnection != null) {
@@ -198,10 +239,28 @@ class App : Application() {
 
                 var lGaveUp = false
                 var lAttempt: CommandConnection? = null
+                var lTls: TlsConnection? = null
                 try {
-                    lAttempt = lConnPref.connect()
+                    lTls = lConnPref.connect(PhoneKey.load())
+                    lAttempt = CommandConnection(SocketTransport(lTls.socket))
+                } catch (e: SSLException) {
+                    // the computer answered, TLS failed: trying again will not help
+                    debug(e)
+                    synchronized(sConnectionLock) {
+                        sConnecting = false
+                    }
+                    tlsFailed(lConnPref, e)
+                    return
                 } catch (e: IOException) {
                     debug(e)
+                } catch (e: java.security.GeneralSecurityException) {
+                    // the phone's key (Keystore)
+                    debug(e)
+                    synchronized(sConnectionLock) {
+                        sConnecting = false
+                    }
+                    showToast(sInstance.getString(R.string.text_phone_key_failed, e.toString()))
+                    return
                 }
                 synchronized(sCommandReceivers) {
                     synchronized(sConnectionLock) {
@@ -214,6 +273,8 @@ class App : Application() {
                         if (lAttempt != null) {
                             sConnecting = false
                             sCommandConnection = lAttempt
+                            sTls = lTls
+                            sConnectedPref = lConnPref
                             lConnection = lAttempt
                         } else if (--sConnectTriesLeft <= 0) {
                             sConnecting = false
@@ -237,7 +298,8 @@ class App : Application() {
             val lCurrent: CommandConnection = lConnection
             try {
                 showToast(R.string.text_connection_established)
-                sendCommand(AuthenticationCommand(VERSION, sConnPrefList.used!!.password))
+                // the password field of the frozen format: empty, the key says who the phone is
+                sendCommand(AuthenticationCommand(VERSION, ""))
 
                 while (isCurrentConnection(lCurrent)) {
                     // read() blocks until input data is available or end of data is detected.
@@ -262,6 +324,100 @@ class App : Application() {
 
         private fun isCurrentConnection(connection: CommandConnection): Boolean =
             synchronized(sConnectionLock) { sCommandConnection === connection }
+
+        /** Connects again, if the screen is shown and nothing connects already. */
+        fun connectAgain() {
+            synchronized(sCommandReceivers) {
+                synchronized(sConnectionLock) {
+                    if (sCommandReceivers.isNotEmpty() && (sCommandConnection == null) && !sConnecting) {
+                        sConnectTriesLeft = CONNECT_TRIES
+                        sConnecting = true
+                        Thread { connectToServerAndDispatchReceivedCommands() }.start()
+                    }
+                }
+            }
+        }
+
+        /** The TLS handshake failed: a changed key, or a computer that does not speak TLS. */
+        private fun tlsFailed(entry: ConnectPref, e: SSLException) {
+            var lCause: Throwable? = e
+            while ((lCause != null) && (lCause !is UnexpectedKeyException)) {
+                lCause = lCause.cause
+            }
+            if (lCause != null) {
+                val lEvents = sEvents
+                if (lEvents != null) {
+                    sToastHandler.post { lEvents.serverKeyChanged(entry) }
+                } else {
+                    showToast(R.string.text_server_key_changed_title)
+                }
+            } else {
+                showToast(R.string.text_server_tls_failed)
+            }
+        }
+
+        /** The screen in front, or null when it goes. */
+        fun setConnectionEvents(events: ConnectionEvents?) {
+            sEvents = events
+        }
+
+        /** Forgets the key kept for [entry]: the next connection pairs it again. */
+        fun forgetServerKey(entry: ConnectPref) {
+            entry.serverKey = null
+            sConnPrefList.save()
+            connectAgain()
+        }
+
+        /** A paired phone opens pairing on the computer, for another phone. */
+        fun openPairingForAnotherPhone() {
+            if (sServerInfo == null) {
+                showToast(R.string.text_add_phone_not_connected)
+            } else {
+                sendCommandAsync(OpenPairingCommand())
+                showToast(R.string.text_add_phone_done)
+            }
+        }
+
+        /** The code typed: the proof is computed (a moment on an old phone), then sent. */
+        fun submitPairingCode(code: String) {
+            val lTls = sTls
+            val lChallenge = sPairingChallenge ?: return
+            if (lTls == null) {
+                return
+            }
+            Thread {
+                try {
+                    val lTry = PairingSrp.Client(code, PairingSrp.identity(lTls.clientFingerprint, lTls.serverFingerprint),
+                        lChallenge.salt, lChallenge.serverPublic)
+                    sPairingTry = lTry
+                    sendCommandAsync(PairingProofCommand(lTry.clientPublic, lTry.clientProof))
+                } catch (e: Exception) {
+                    debug(e)
+                    showToast(R.string.text_connection_closed)
+                    closeCommandConnectionAsync()
+                }
+            }.start()
+        }
+
+        /** The code is not typed: the connection ends. */
+        fun cancelPairing() {
+            closeCommandConnectionAsync()
+        }
+
+        /** Asks the computer for a code (shown on its screen), with the phone's name. */
+        private fun requestPairingCode() {
+            sendCommandAsync(PairingRequestCommand(deviceName()))
+        }
+
+        /** The name the computer shows: the one given to the phone, else its model. */
+        private fun deviceName(): String {
+            // Settings.Global.DEVICE_NAME, Android 7.1 and later
+            val lName = android.provider.Settings.Global.getString(sInstance.contentResolver, "device_name")
+            return lName?.takeIf { it.isNotBlank() } ?: Build.MODEL
+        }
+
+        /** "TLSv1.3" as people write it: "TLS 1.3". */
+        private fun tlsName(version: String?): String = version?.replace("TLSv", "TLS ") ?: "TLS"
 
         fun addCommandReceiver(commandReceiver: ICommandReceiver) {
             synchronized(sCommandReceivers) {
@@ -358,6 +514,8 @@ class App : Application() {
             // character list) when they are told.
             when (command) {
                 is AuthenticationCommandResponse -> receiveAuthenticationResponse(command)
+                is PairingChallengeCommand -> receivePairingChallenge(command)
+                is PairingResultCommand -> receivePairingResult(command)
                 is CharsetCommand -> sServerKeyboard.receive(command)
                 is KeyboardStatusCommand ->
                     if (sServerKeyboard.needsCharset(command)) {
@@ -386,28 +544,110 @@ class App : Application() {
 
         private fun receiveAuthenticationResponse(command: AuthenticationCommandResponse) {
             val lServer = command.serverVersion
+            val lEntry = sConnectedPref
 
             sServerKeyboard.reset()
             // its version, for the update notice: also when incompatible, the case it is for
-            if (command.status != AuthenticationCommandResponse.STATUS_BAD_PASSWORD) {
-                sConnPrefList.used?.let { AppUpdateCheck.recordServer(it.name, lServer) }
-            }
+            lEntry?.let { AppUpdateCheck.recordServer(it.name, lServer) }
             when (command.status) {
-                AuthenticationCommandResponse.STATUS_OK -> {
-                    sServerInfo = command
-                    if (command.protocol >= 3) {
-                        sendCommandAsync(CharsetRequestCommand())
-                    }
-                    showToast(sInstance.getString(R.string.text_connected_server, lServer.toString(),
-                        AuthenticationCommandResponse.platformName(command.platform)))
+                // known, but this entry was not paired (made anew): the computer's key is
+                // learnt with a code, never taken on trust
+                AuthenticationCommandResponse.STATUS_OK ->
+                    if (lEntry?.serverKey == null) startPairing(command) else connected(command, false)
+                AuthenticationCommandResponse.STATUS_NOT_PAIRED -> startPairing(command)
+                AuthenticationCommandResponse.STATUS_PAIRING_CLOSED -> {
+                    showToast(R.string.text_pairing_closed)
+                    closeCommandConnectionAsync()
                 }
-                AuthenticationCommandResponse.STATUS_INCOMPATIBLE ->
+                AuthenticationCommandResponse.STATUS_INCOMPATIBLE -> {
                     // Say which side to update: the one whose protocols are all older.
                     showToast(sInstance.getString(
                         if (lServer.protocolMax < VERSION.protocolMin) R.string.text_server_too_old else R.string.text_app_too_old,
                         lServer.toString(), lServer.protocolMin.toString(), lServer.protocolMax.toString(),
                         VERSION.toString(), VERSION.protocolMin.toString(), VERSION.protocolMax.toString()))
-                else -> showToast(R.string.text_wrong_password)
+                    // closed here: the server hanging up would say "connection closed" over it
+                    closeCommandConnectionAsync()
+                }
+                else -> {
+                    showToast(R.string.text_connection_refused)
+                    closeCommandConnectionAsync()
+                }
+            }
+        }
+
+        /** Known and paired: the phone drives the computer. */
+        private fun connected(command: AuthenticationCommandResponse, paired: Boolean) {
+            val lEntry = sConnectedPref
+            val lVersion = sTls?.version
+            sServerInfo = command
+            if ((lEntry != null) && (lVersion != null) && (lEntry.tlsVersion != lVersion)) {
+                lEntry.tlsVersion = lVersion
+                sConnPrefList.save()
+            }
+            if (command.protocol >= 3) {
+                sendCommandAsync(CharsetRequestCommand())
+            }
+            // the entry's name too: with several computers, which one answered
+            showToast(sInstance.getString(if (paired) R.string.text_paired_server else R.string.text_connected_server,
+                lEntry?.name ?: "", command.serverVersion.toString(),
+                AuthenticationCommandResponse.platformName(command.platform), tlsName(lVersion)))
+        }
+
+        private fun startPairing(command: AuthenticationCommandResponse) {
+            sPairingAuth = command
+            sPairingNote = null
+            requestPairingCode()
+        }
+
+        private fun receivePairingChallenge(command: PairingChallengeCommand) {
+            sPairingChallenge = command
+            val lEvents = sEvents
+            val lName = sConnectedPref?.name ?: ""
+            val lNote = sPairingNote
+            if (lEvents == null) {
+                closeCommandConnectionAsync()
+            } else {
+                sToastHandler.post { lEvents.askPairingCode(lName, lNote) }
+            }
+        }
+
+        private fun receivePairingResult(command: PairingResultCommand) {
+            when (command.status) {
+                PairingResultCommand.STATUS_PAIRED -> {
+                    val lTry = sPairingTry
+                    val lTls = sTls
+                    val lEntry = sConnectedPref
+                    val lAuth = sPairingAuth
+                    // the computer proves it knew the code too: only then is its key kept
+                    if ((lTry != null) && (lTls != null) && (lEntry != null) && (lAuth != null)
+                        && lTry.verifyServer(command.serverProof)) {
+                        lEntry.serverKey = Fingerprint.hex(lTls.serverFingerprint)
+                        sConnPrefList.save()
+                        sPairingAuth = null
+                        sPairingChallenge = null
+                        sPairingTry = null
+                        connected(lAuth, true)
+                    } else {
+                        showToast(R.string.text_pairing_proof_failed)
+                        closeCommandConnectionAsync()
+                    }
+                }
+                PairingResultCommand.STATUS_WRONG_CODE -> {
+                    sPairingNote = sInstance.getString(R.string.text_pairing_wrong_code, command.triesLeft)
+                    requestPairingCode()
+                }
+                PairingResultCommand.STATUS_CODE_EXHAUSTED, PairingResultCommand.STATUS_CODE_EXPIRED -> {
+                    sPairingNote = sInstance.getString(R.string.text_pairing_new_code)
+                    requestPairingCode()
+                }
+                PairingResultCommand.STATUS_BUSY -> {
+                    showToast(R.string.text_pairing_busy)
+                    closeCommandConnectionAsync()
+                }
+                else -> {
+                    showToast(R.string.text_pairing_closed)
+                    closeCommandConnectionAsync()
+                }
             }
         }
 

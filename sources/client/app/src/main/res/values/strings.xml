@@ -31,8 +31,7 @@
     <string name="text_connection_established">Connection established</string>
     <string name="text_connection_closed">Connection closed</string>
     <string name="text_connection_refused">Connection refused</string>
-    <string name="text_wrong_password">Wrong password</string>
-    <string name="text_connected_server">Connected\nServer %1$s (%2$s)</string>
+    <string name="text_connected_server">Connected to “%1$s”\nServer %2$s (%3$s)\nEncrypted (%4$s)</string>
     <string name="text_server_too_old">The server is too old\nServer %1$s: protocols %2$s to %3$s\nThis app %4$s: protocols %5$s to %6$s\nUpdate the server on the remote computer</string>
     <string name="text_app_too_old">This app is too old\nServer %1$s: protocols %2$s to %3$s\nThis app %4$s: protocols %5$s to %6$s\nUpdate the app</string>
     <string name="text_about">About</string>
@@ -83,10 +82,8 @@
     </string-array>
     <string name="text_remote_computer">Remote computer</string>
     <string name="text_name">Name:</string>
-    <string name="text_password">Password:</string>
     <string name="text_address">Address:</string>
     <string name="text_port">Port:</string>
-    <string name="text_show_password">Show password</string>
     <string name="text_save">Save</string>
     <string name="text_cancel">Cancel</string>
     <string name="text_number_range">A number from %1$s to %2$s.</string>
@@ -109,4 +106,25 @@
     <string name="text_update_allow_install">Allow DRISS to install apps, then tap Install again.</string>
     <string name="text_update_failed">The update failed: %1$s</string>
     <string name="text_update_installing">Installing DRISS %1$s… The app will close: open it again afterwards.</string>
+    <string name="text_paired_server">Paired with “%1$s”\nServer %2$s (%3$s)\nEncrypted (%4$s)</string>
+    <string name="text_phone_key_failed">The phone\'s key is not available: %1$s</string>
+    <string name="text_server_key_changed_title">The computer\'s key has changed</string>
+    <string name="text_server_key_changed">“%1$s” no longer presents the key kept when it was paired.\n\nIf DRISS was installed again on that computer, pair it again. Otherwise, another device may be pretending to be it: do not go on.</string>
+    <string name="text_pair_again">Pair again</string>
+    <string name="text_server_tls_failed">The encrypted connection failed.\nThe DRISS server on that computer may be too old: update it.</string>
+    <string name="text_pairing_title">Pair with “%1$s”</string>
+    <string name="text_pairing_prompt">Type the code shown on the computer:</string>
+    <string name="text_pairing_wrong_code">Wrong code: %1$d more tries.</string>
+    <string name="text_pairing_new_code">A new code is shown on the computer.</string>
+    <string name="text_pairing_closed">This computer does not accept a new phone for now.\nOpen pairing from a phone already paired: menu ⋮ > Add a phone.</string>
+    <string name="text_pairing_busy">Another phone is pairing with this computer.\nTry again in a moment.</string>
+    <string name="text_pairing_proof_failed">The computer did not prove it knows the code: pairing cancelled.</string>
+    <string name="text_add_phone">Add a phone</string>
+    <string name="text_add_phone_done">The computer accepts a new phone for 5 minutes: connect it now.</string>
+    <string name="text_add_phone_not_connected">Connect to the computer first.</string>
+    <string name="text_pairing_label">Pairing:</string>
+    <string name="text_pairing_state_paired">paired (key %1$s)</string>
+    <string name="text_pairing_state_unpaired">not yet: the code shown on the computer will be asked at the next connection</string>
+    <string name="text_encryption_label">Encryption:</string>
+    <string name="text_encryption_unknown">not connected yet</string>
 </resources>

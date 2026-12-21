@@ -1,5 +1,6 @@
 package boolgasoft.driss.ui.activity
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -9,11 +10,14 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.text.InputType
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewTreeObserver
 import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableIntStateOf
@@ -29,8 +33,10 @@ import boolgasoft.funcboard.OnKeyboardListener
 import boolgasoft.funcboard.compose.Funcboard
 import boolgasoft.funcboard.compose.FuncboardState
 import boolgasoft.driss.App
+import boolgasoft.driss.ConnectionEvents
 import boolgasoft.driss.R
 import boolgasoft.driss.core.keyboard.KeyCommands
+import boolgasoft.driss.pref.ConnectPref
 import boolgasoft.driss.core.keyboard.ServerKeyboard
 import boolgasoft.driss.core.layout.LayoutAdvice
 import boolgasoft.driss.protocol.AuthenticationCommandResponse
@@ -62,7 +68,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListener {
+class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListener, ConnectionEvents {
+
+    /** The pairing code or changed-key dialog shown, closed when the screen goes. */
+    private var mSecurityDialog: AlertDialog? = null
+
 
     override val isControlScreen: Boolean get() = true
 
@@ -436,6 +446,7 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
             loadKeyboard { applyLayout(lWanted) }
         }
         App.applyShowWhenLocked(this)
+        App.setConnectionEvents(this)
         // Connects only if still in front at the next turn: an activity recreated behind
         // another (the language changed in the settings) goes through onResume and onPause
         // at once, and must not connect for that.
@@ -499,8 +510,12 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
     override fun onPause() {
         super.onPause()
 
+        App.setConnectionEvents(null)
         App.removeCommandReceiver(this)
         AppUpdateCheck.removeListener(mUpdateListener)
+        // the connection ends with the screen: what it asked no longer stands
+        mSecurityDialog?.dismiss()
+        mSecurityDialog = null
     }
 
     override fun receiveCommand(command: BaseCommand) {
@@ -606,6 +621,7 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
         menu.add(Menu.NONE, SETTINGS_MENU_ITEM_ID, Menu.NONE, getString(R.string.text_settings))
         menu.add(Menu.NONE, SHOW_SERVER_UI_MENU_ITEM_ID, Menu.NONE, getString(R.string.text_server_to_front))
         menu.add(Menu.NONE, CHOOSE_LAYOUT_MENU_ITEM_ID, Menu.NONE, getString(R.string.text_my_layouts))
+        menu.add(Menu.NONE, ADD_PHONE_MENU_ITEM_ID, Menu.NONE, getString(R.string.text_add_phone))
 
         return true
     }
@@ -617,9 +633,62 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
             SETTINGS_MENU_ITEM_ID -> startActivity(Intent(this, GeneralSettingsActivity::class.java))
             SHOW_SERVER_UI_MENU_ITEM_ID -> App.sendCommandAsync(ServerUIVisibilityCommand(true))
             CHOOSE_LAYOUT_MENU_ITEM_ID -> chooseLayout()
+            ADD_PHONE_MENU_ITEM_ID -> App.openPairingForAnotherPhone()
         }
 
         return true
+    }
+
+    override fun askPairingCode(computer: String, note: String?) {
+        if (isFinishing) {
+            App.cancelPairing()
+            return
+        }
+        mSecurityDialog?.dismiss()
+        val lCode = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            // the code in ASCII digits, as the computer shows it
+            textDirection = View.TEXT_DIRECTION_LTR
+            hint = "123456"
+        }
+        val lMargin = (resources.displayMetrics.density * 20).toInt()
+        val lFrame = LinearLayout(this).apply {
+            setPadding(lMargin, 0, lMargin, 0)
+            addView(lCode, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+        var lSubmitted = false
+        val lMessage = getString(R.string.text_pairing_prompt)
+        mSecurityDialog = AlertDialog.Builder(this)
+            .setTitle(getString(R.string.text_pairing_title, computer))
+            .setMessage(if (note == null) lMessage else note + "\n\n" + lMessage)
+            .setView(lFrame)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                lSubmitted = true
+                // spaces typed as on the computer ("123 456") are dropped
+                App.submitPairingCode(lCode.text.toString().filter { it in '0'..'9' })
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setOnDismissListener {
+                if (!lSubmitted) {
+                    App.cancelPairing()
+                }
+            }
+            .show()
+        lCode.requestFocus()
+    }
+
+    override fun serverKeyChanged(entry: ConnectPref) {
+        if (isFinishing) {
+            return
+        }
+        mSecurityDialog?.dismiss()
+        mSecurityDialog = AlertDialog.Builder(this)
+            .setTitle(R.string.text_server_key_changed_title)
+            .setMessage(getString(R.string.text_server_key_changed, entry.name))
+            .setPositiveButton(R.string.text_pair_again) { _, _ -> App.forgetServerKey(entry) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     /** The mouse button a view stands for. */
@@ -710,6 +779,7 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
         const val SETTINGS_MENU_ITEM_ID = 2
         const val SHOW_SERVER_UI_MENU_ITEM_ID = 3
         const val CHOOSE_LAYOUT_MENU_ITEM_ID = 5
+        const val ADD_PHONE_MENU_ITEM_ID = 6
 
         const val PREF_KEYBOARD_LAYOUT = DrissSettings.KEYBOARD_LAYOUT
 

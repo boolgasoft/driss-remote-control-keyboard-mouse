@@ -2,7 +2,8 @@ package boolgasoft.driss.pref
 
 import android.content.SharedPreferences
 import boolgasoft.driss.protocol.CommandConnection
-import boolgasoft.driss.protocol.SocketTransport
+import boolgasoft.driss.security.PhoneKey
+import boolgasoft.driss.security.TlsConnection
 import java.io.IOException
 
 class TcpConnectPref : ConnectPref() {
@@ -17,7 +18,8 @@ class TcpConnectPref : ConnectPref() {
     }
 
     @Throws(IOException::class)
-    override fun connect(): CommandConnection = CommandConnection(SocketTransport.connect(host, port))
+    override fun connect(key: PhoneKey.Loaded): TlsConnection =
+        TlsConnection.connect(host, port, key.keys, key.publicKey, serverKey)
 
     companion object {
         fun load(preferences: SharedPreferences, position: Int): TcpConnectPref {

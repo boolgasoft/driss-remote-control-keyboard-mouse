@@ -143,6 +143,15 @@ public class ServerSession {
                 sendCharset();
             } else if (command instanceof OpenPairingCommand lOpen) {
                 PairingExchange.open(mSecurity, lOpen);
+            } else if (command instanceof PairingRequestCommand lRequest) {
+                // a known phone whose entry for this computer was made anew: it learns the
+                // computer's key again, with a code
+                if (mPairing == null) {
+                    mPairing = new PairingExchange(mSecurity, mCmdConn, mPhoneFingerprint, true);
+                }
+                lSuccess = mPairing.request(lRequest) != PairingExchange.Answer.HANG_UP;
+            } else if ((mPairing != null) && (command instanceof PairingProofCommand lProof)) {
+                lSuccess = mPairing.proof(lProof) != PairingExchange.Answer.HANG_UP;
             } else if (command instanceof ServerUIVisibilityCommand) {
                 if (((ServerUIVisibilityCommand)command).getVisibility())
                 {

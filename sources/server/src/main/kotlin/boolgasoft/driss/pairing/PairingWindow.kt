@@ -52,17 +52,19 @@ class PairingWindow(
 
     /**
      * [owner] (a session) asks for a code, for the phone [name]: the code it has if still valid,
-     * else a new one, shown on the computer.
+     * else a new one, shown on the computer. A [known] phone (its key already in the list) may
+     * always ask: it only learns the computer's key again (its entry in the app was made anew),
+     * and only the holder of a key already allowed can make the code show.
      */
     @Synchronized
-    fun request(owner: Any, name: String, noPhone: Boolean): Request {
+    fun request(owner: Any, name: String, noPhone: Boolean, known: Boolean = false): Request {
         val lNow = clock()
         mPending?.let { if (it.expires <= lNow) drop() }
         val lPending = mPending
         if (lPending != null && lPending.owner !== owner) {
             return Request.Busy
         }
-        if (!isOpen(noPhone)) {
+        if (!known && !isOpen(noPhone)) {
             return Request.Closed
         }
         if (lPending != null) {
@@ -88,16 +90,21 @@ class PairingWindow(
         return lPending.code
     }
 
-    /** [owner] proved the code: paired. Pairing closes (it opened for one phone). */
+    /**
+     * [owner] proved the code: paired. Pairing closes (it opened for one phone), unless this was
+     * a [known] phone learning the computer's key again.
+     */
     @Synchronized
-    fun succeeded(owner: Any) {
+    fun succeeded(owner: Any, known: Boolean = false) {
         if (mPending?.owner === owner) {
             val lName = mPending!!.name
             mPending = null
             display.paired(lName)
         }
-        mOpenUntil = 0
-        mWrongTries = 0
+        if (!known) {
+            mOpenUntil = 0
+            mWrongTries = 0
+        }
     }
 
     /** [owner] gave a wrong code: what it may do now. */
