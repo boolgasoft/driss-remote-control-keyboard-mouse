@@ -40,7 +40,7 @@ public class LogDlg extends JDialog {
     private final JTextArea mTextArea;
 
     public LogDlg(Frame pOwner) {
-        super(pOwner, Texts.get("log.title"), true);
+        super(pOwner, ServerParams.titled(Texts.get("log.title")), true);
         this.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 
         mTextArea = new JTextArea();

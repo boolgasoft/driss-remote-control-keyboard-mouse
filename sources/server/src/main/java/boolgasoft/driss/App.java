@@ -258,6 +258,12 @@ public class App {
         if (args.length == 1 && args[0].equals("--update")) {
             boolgasoft.driss.update.Updater.run();
         }
+        // recovery when no paired phone is left (lost, reset): forgets them all, pairing opens
+        // again for the first phone; typed in a terminal or through ssh, as the account that
+        // runs the server (or an administrator, for the folder of the installers)
+        if (args.length == 1 && args[0].equals("--reset-pairings")) {
+            System.exit(boolgasoft.driss.pairing.ResetPairings.run());
+        }
         // macOS: started by the version this one replaced, which may still hold the lock
         if (args.length == 2 && args[0].equals(boolgasoft.driss.update.MacUpdate.AFTER_UPDATE)) {
             boolgasoft.driss.update.MacUpdate.afterUpdate(args[1]);

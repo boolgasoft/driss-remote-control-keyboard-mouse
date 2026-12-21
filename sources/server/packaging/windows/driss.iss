@@ -89,6 +89,11 @@ Name: "logon"; Description: "{cm:TaskLogon}"; GroupDescription: "{cm:GroupLogon}
 Name: "logon\normal"; Description: "{cm:TaskLogonNormal}"; Flags: exclusive
 Name: "logon\admin"; Description: "{cm:TaskLogonAdmin}"; Flags: exclusive unchecked
 
+[Dirs]
+; the computer's key and the paired phones, common to every account: the server of each account
+; reads the key and updates the list. Removed at uninstall, like everything DRISS added
+Name: "{commonappdata}\DRISS"; Permissions: users-modify
+
 [InstallDelete]
 ; a server installed by hand before the installer: driss.jar and lib\, run by a Java of the system
 Type: files; Name: "{app}\driss.jar"
@@ -111,6 +116,8 @@ Name: "{autoprograms}\DRISS"; Filename: "{app}\DRISS.exe"
 [UninstallDelete]
 ; the installers DRISS.exe --update copied there, and its logs
 Type: filesandordirs; Name: "{app}\update"
+; the computer's key and the paired phones
+Type: filesandordirs; Name: "{commonappdata}\DRISS"
 
 [Code]
 const

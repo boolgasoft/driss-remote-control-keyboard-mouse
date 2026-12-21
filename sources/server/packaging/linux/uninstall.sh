@@ -45,6 +45,8 @@ if command -v systemctl >/dev/null 2>&1; then
     systemctl daemon-reload 2>/dev/null
 fi
 rm -rf "$STATE_DIR/incoming" "$STATE_DIR/update" "$STATE_DIR/update.log"
+# the computer's key and the paired phones
+rm -rf "$STATE_DIR/pairing"
 
 # the start with the session and the menu, for every user with a home folder
 getent passwd | while IFS=: read -r _ _ _ _ _ home _; do

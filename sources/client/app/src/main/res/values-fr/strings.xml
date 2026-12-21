@@ -96,7 +96,7 @@
     <string name="text_update_failed">La mise à jour a échoué : %1$s</string>
     <string name="text_update_installing">Installation de DRISS %1$s… L\'application va se fermer : rouvrez-la ensuite.</string>
     <string name="text_paired_server">Appairé avec « %1$s »\nServeur %2$s (%3$s)\nChiffré (%4$s)</string>
-    <string name="text_phone_key_failed">La clé du téléphone est indisponible : %1$s</string>
+    <string name="text_phone_key_failed">La clé de l\'appareil est indisponible : %1$s</string>
     <string name="text_server_key_changed_title">La clé de l\'ordinateur a changé</string>
     <string name="text_server_key_changed">« %1$s » ne présente plus la clé retenue à l\'appairage.\n\nSi DRISS a été réinstallé sur cet ordinateur, appairez-le de nouveau. Sinon, un autre appareil se fait peut-être passer pour lui : ne continuez pas.</string>
     <string name="text_pair_again">Appairer de nouveau</string>
@@ -105,15 +105,16 @@
     <string name="text_pairing_prompt">Tapez le code affiché sur l\'ordinateur :</string>
     <string name="text_pairing_wrong_code">Code faux : encore %1$d essai(s).</string>
     <string name="text_pairing_new_code">Un nouveau code est affiché sur l\'ordinateur.</string>
-    <string name="text_pairing_closed">Cet ordinateur n\'accepte pas de nouveau téléphone pour l\'instant.\nOuvrez l\'appairage depuis un téléphone déjà appairé : menu ⋮ > Ajouter un téléphone.</string>
-    <string name="text_pairing_busy">Un autre téléphone s\'appaire avec cet ordinateur.\nRéessayez dans un instant.</string>
+    <string name="text_pairing_closed">Cet ordinateur n\'accepte pas de nouvel appareil pour l\'instant.\nOuvrez l\'appairage depuis un appareil déjà appairé : menu ⋮ > Ajouter un appareil.</string>
+    <string name="text_pairing_busy">Un autre appareil s\'appaire avec cet ordinateur.\nRéessayez dans un instant.</string>
     <string name="text_pairing_proof_failed">L\'ordinateur n\'a pas prouvé qu\'il connaît le code : appairage annulé.</string>
-    <string name="text_add_phone">Ajouter un téléphone</string>
-    <string name="text_add_phone_done">L\'ordinateur accepte un nouveau téléphone pendant 5 minutes : connectez-le maintenant.</string>
+    <string name="text_add_phone">Ajouter un appareil</string>
+    <string name="text_add_phone_done">L\'ordinateur accepte un nouvel appareil pendant 5 minutes : connectez-le maintenant.</string>
     <string name="text_add_phone_not_connected">Connectez-vous d\'abord à l\'ordinateur.</string>
     <string name="text_pairing_label">Appairage :</string>
     <string name="text_pairing_state_paired">appairé (clé %1$s)</string>
     <string name="text_pairing_state_unpaired">pas encore : le code affiché sur l\'ordinateur sera demandé à la prochaine connexion</string>
     <string name="text_encryption_label">Chiffrement :</string>
     <string name="text_encryption_unknown">pas encore connecté</string>
+    <string name="text_server_unreachable">Impossible de joindre « %1$s » (%2$s).\nL\'ordinateur est-il allumé, et le serveur DRISS lancé ?</string>
 </resources>
