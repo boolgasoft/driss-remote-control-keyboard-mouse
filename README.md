@@ -86,14 +86,14 @@ Download the server and the app **from the same release**, on the
 1. install the server on the computer: [Windows](docs/install-windows.md) ·
    [Linux](docs/install-linux.md) · [macOS](docs/install-macos.md);
 2. install the app on the phone and add the computer: [The app](docs/app.md);
-3. change the default password: [Security](docs/security.md).
+3. pair it: the first time, type in the app the code the computer shows ([Security](docs/security.md)).
 
 The whole documentation: [`docs/`](docs/README.md).
 
 ## Security
 
-The default password is `azerty`: **change it**. The connection is not encrypted: use DRISS on a
-network you trust. See [Security](docs/security.md).
+The connection is encrypted (TLS), and only the devices paired with the computer, with a code
+shown on its screen, can drive it. See [Security](docs/security.md).
 
 ## Tested on
 
@@ -102,7 +102,7 @@ network you trust. See [Security](docs/security.md).
 | Windows | 10, 11 (64-bit) |
 | Linux | Debian 12 (GNOME, X11 and Wayland; LXDE); Raspberry Pi OS (LXDE, X11) |
 | macOS | 14 |
-| Android | 9, 10, 17 (emulator); the app runs on 7.0 and later |
+| Android | 9, 10, 11 (LineageOS 18.1, tablet), 17 (emulator); the app runs on 6.0 and later |
 
 ## Limitations
 

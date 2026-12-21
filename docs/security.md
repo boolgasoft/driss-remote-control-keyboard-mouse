@@ -1,25 +1,91 @@
 # Security
 
-The DRISS server types and moves the mouse on its computer, for anyone who connects to it with
-its password.
+The DRISS server types and moves the mouse on its computer, for the devices paired with it
+(phones, tablets). The connection is encrypted, and a device must be paired once, with a code
+the computer shows, before it can drive it.
 
-## Change the password
+## Pairing
 
-The server's password is **`azerty`** until you change it: anyone on your network who knows
-DRISS could drive your computer.
+Each device has its **own key**, made by the app at its first connection, in Android's Keystore:
+it never leaves the device, not even in a backup. Each computer has its own key too, made by
+the server at its first start.
 
-- On the computer: the server's window, **Password**.
-- On the phone: **menu ⋮ > Remote computers**, long press on the computer > **Edit**, the same
-  password.
+The first time a device connects, the computer shows a **six-digit code**; type it in the app.
+Both sides then keep the other's key: the device knows the computer, the computer knows the
+device. The code never travels on the network: a device placed between them, or one that
+watches the network, cannot learn it, nor pass itself off as one of them.
 
-## The connection is not encrypted
+- A code is valid for **2 minutes**, and allows **3 tries**; then the computer shows another.
+  After **9 wrong codes**, pairing closes.
+- Pairing is open **while no device is paired**. After that, it opens for **5 minutes** on
+  request, and closes again as soon as one device has paired:
+  - from a device already paired: **menu ⋮ > Add a device**;
+  - or from the computer: the server's window, **Devices > Pair a device**.
 
-What goes between the app and the server, **the password included**, travels in clear on the
-network. Someone who can watch your network can read what you type, passwords typed through
-DRISS included, and take the server's password.
+  Then connect the new device again: refused a moment before, it does not try again by itself.
+- While pairing is closed, an unknown device is refused: *This computer does not accept a new
+  device for now*.
+- A device already paired whose entry for the computer was made anew in the app (removed, then
+  added) asks for a code again, even with pairing closed: it learns the computer's key again.
 
-**Use DRISS on a network you trust**: your home network. Not on a public Wi-Fi, not across the
-internet. On Windows, the installer allows the server on **private networks** only.
+The name the computer shows for a device is the one given to it in Android's settings (*About
+phone > Device name*), or its model.
+
+## The encrypted connection
+
+The app and the server talk through **TLS 1.3**; on Android 6 to 9, which have no TLS 1.3,
+through **TLS 1.2**, restricted to its strong settings (ECDHE key exchange, AES-GCM or
+ChaCha20). The app shows which one in the computer's entry, and when it connects. Each side
+checks that the other presents the key kept at pairing; the dates of the certificates are not
+checked, only the keys count.
+
+Nothing ever travels in clear: an app from before encryption is only told to update, and
+an app whose server is too old says so, and never connects without encryption.
+
+The server is still meant for a **local network**: your home network, not across the internet.
+On Windows, the installer allows it on **private networks** only.
+
+## "The computer's key has changed"
+
+The app shows it when the computer no longer presents the key kept at pairing.
+
+- **DRISS was installed again on that computer** (uninstalling removes its key), or its key
+  was removed: tap **Pair again**, and type the code the computer shows.
+- **Otherwise**, another device may be pretending to be the computer: tap **Cancel**, and do
+  not go on.
+
+## The paired devices
+
+The server's window, **Devices**, lists them: their name, their last connection and the start
+of their key. **Remove** forgets one; if it is connected, it is cut off at once. The window
+also shows the start of the computer's own key, to compare with the one the app shows in the
+computer's entry.
+
+**No paired device left** (lost, reset): forget them all, and the next device that connects
+pairs with a code. In a terminal of the computer, or through ssh:
+
+- **Windows**, in a *Command Prompt* (`cmd`):
+  `"C:\Program Files\DRISS\DRISS.exe" --reset-pairings`
+- **Linux**: `/opt/driss/bin/DRISS --reset-pairings`
+- **macOS**: `/Applications/DRISS.app/Contents/MacOS/DRISS --reset-pairings`
+
+The computer's key stays: a device that knew it pairs again without the warning above. If
+pairing had closed after wrong codes, restart the server.
+
+## Where the keys are
+
+The computer's key (`server-key.p12`) and the list of paired devices (`phones.txt`) are in:
+
+| System | Folder |
+|---|---|
+| Windows | `C:\ProgramData\DRISS` |
+| Linux | `/var/lib/driss/pairing` (with the installer), else `~/.local/share/driss` |
+| macOS | `~/Library/Application Support/DRISS` |
+
+On Windows and Linux, the folder is **common to every account** of the computer: a device paired
+in one session drives the others too, and the installer opens it to every local account. Any
+local account can therefore read the computer's key and change the list (pair a device, remove
+one). On macOS, each account has its own. Uninstalling removes the folder.
 
 ## The phone is the keyboard
 
