@@ -25,7 +25,8 @@ have **D.R.I.S.S.** at the start of their title.
 - **Log**: what the server did, see below.
 - **Update**: a new version, when there is one: **Install** it (Windows and Linux, installed
   with the installer; macOS, the app), or **View** its release page. **Check for updates**: once
-  a day, on this repository's releases; untick it to be told nothing. See
+  a day, on this repository's releases; untick it to be told nothing, or untick and tick it
+  again to check right away. See
   [Installing on Windows](install-windows.md#2-updates),
   [Installing on Linux](install-linux.md#updates) and
   [Installing on macOS](install-macos.md#updates).
