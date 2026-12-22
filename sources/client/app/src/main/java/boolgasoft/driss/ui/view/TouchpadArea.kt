@@ -2,15 +2,22 @@ package boolgasoft.driss.ui.view
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.Shader
+import android.graphics.drawable.LayerDrawable
 import android.util.AttributeSet
+import android.view.Gravity
 import android.view.MotionEvent
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.core.content.edit
 import boolgasoft.driss.App
 import boolgasoft.driss.R
+import boolgasoft.driss.ui.SkinShape
 import boolgasoft.driss.ui.skinColor
+import boolgasoft.driss.ui.skinDimension
 import boolgasoft.driss.ui.event.OnTouchpadEventListener
 import boolgasoft.driss.ui.event.TouchpadEvent
 import boolgasoft.driss.ui.event.TouchpadGestureDetector
@@ -58,6 +65,36 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
     private val mMarkColor = context.skinColor(R.attr.drissTouchpadMark)
     private val mTextBounds = Rect()
 
+    /** The skin's line (none at 0): the wheel area's edge is drawn with it. */
+    private val mOutlinePx = context.skinDimension(R.attr.drissOutlineWidth)
+    private val mGlowPx = if (mOutlinePx > 0f) context.skinDimension(R.attr.drissGlow) else 0f
+    private val mOutlineInsetPx = if (mOutlinePx > 0f) mGlowPx + mOutlinePx / 2f else 0f
+    private val mCornerPx = context.skinDimension(R.attr.drissTouchpadCorner)
+    private val mBottomCornerPx = context.skinDimension(R.attr.drissTouchpadBottomCorner)
+    private val mOutlineColors = intArrayOf(context.skinColor(R.attr.drissOutlineStart),
+        context.skinColor(R.attr.drissOutlineMiddle), context.skinColor(R.attr.drissOutlineEnd))
+    private val mOutlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    /** The width the line's gradient was made for. */
+    private var mOutlineShaderWidth = -1
+
+    /** The touchpad itself, as the skin draws it. */
+    private val mShape = SkinShape(context, floatArrayOf(mCornerPx, mCornerPx, mBottomCornerPx, mBottomCornerPx)).apply {
+        setFill(context.skinColor(R.attr.drissTouchpad), context.skinColor(R.attr.drissTouchpadEnd))
+    }
+
+    init {
+        // the skin's shape, the watermark in its middle
+        val lMark = AppCompatResources.getDrawable(context, R.drawable.image_gesture)
+        background = if (lMark == null) mShape else LayerDrawable(arrayOf(mShape, lMark)).apply {
+            setLayerGravity(1, Gravity.CENTER)
+        }
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        mShape.followPlaceOf(this)
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
 
@@ -74,10 +111,34 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
         val lViewH = height.toFloat()
         val lDensity = resources.displayMetrics.density
 
-        // wheel area background
-        lPaint.color = mMarkColor
-        lPaint.style = Paint.Style.FILL
-        canvas.drawRect(lViewW - mWheelBarWidthParam, 0f, lViewW - mWheelBarWidthParam + (4 * lDensity), lViewH, lPaint)
+        // wheel area: its edge; with the skin's line, as thin, in its colour at that place, and
+        // short of the touchpad's corners
+        if (mOutlinePx > 0f) {
+            val lOutline = mOutlinePaint
+            if (mOutlineShaderWidth != width) {
+                lOutline.shader = LinearGradient(0f, 0f, lViewW, 0f, mOutlineColors, null, Shader.TileMode.CLAMP)
+                mOutlineShaderWidth = width
+            }
+            val lX = lViewW - mWheelBarWidthParam
+            // as far from both ends, short of the rounder corners
+            val lInset = mOutlineInsetPx + maxOf(mCornerPx, mBottomCornerPx) + mOutlinePx * 2f
+            // its halo as the touchpad's: lines ever wider and fainter, round at their ends
+            if (mGlowPx > 0f) {
+                lOutline.alpha = GLOW_ALPHA
+                lOutline.strokeCap = Paint.Cap.ROUND
+                for (lStep in GLOW_STEPS downTo 1) {
+                    lOutline.strokeWidth = mOutlinePx + mGlowPx * 2f * lStep / GLOW_STEPS
+                    canvas.drawLine(lX, lInset, lX, lViewH - lInset, lOutline)
+                }
+                lOutline.alpha = 255
+            }
+            lOutline.strokeWidth = mOutlinePx
+            canvas.drawLine(lX, lInset, lX, lViewH - lInset, lOutline)
+        } else {
+            lPaint.color = mMarkColor
+            lPaint.style = Paint.Style.FILL
+            canvas.drawRect(lViewW - mWheelBarWidthParam, 0f, lViewW - mWheelBarWidthParam + (4 * lDensity), lViewH, lPaint)
+        }
 
         // wheel area text
         lPaint.color = mMarkColor
@@ -275,6 +336,10 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
     }
 
     private companion object {
+        /** The halo of the wheel area's edge, as SkinShape's. */
+        const val GLOW_STEPS = 4
+        const val GLOW_ALPHA = 46
+
         /** No previous position: the first move only records where the finger is. */
         const val NOT_SET = Int.MIN_VALUE.toFloat()
 

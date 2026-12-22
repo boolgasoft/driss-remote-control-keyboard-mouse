@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="sources/server/src/main/resources/img/driss-256.png" width="96" alt="The DRISS icon">
-</p>
-
 # DRISS
 
 *Droid Remote Input Simulator System*
@@ -16,9 +12,11 @@ included. Made for computers without a keyboard (a Kodi media center, an HTPC, a
 under the TV) and for those who type in two scripts on the same computer.
 
 <p align="center">
-  <img src="docs/images/app-korean.png" width="270" alt="The app in the Graphite theme, with the Korean keyboard">
+  <img src="docs/images/app-korean.png" width="180" alt="The app in the Graphite theme, with the Korean keyboard">
   &nbsp;
-  <img src="docs/images/app-arabic.png" width="270" alt="The app in the Full Moon theme, with the Arabic keyboard">
+  <img src="docs/images/app-arabic.png" width="180" alt="The app in the Full Moon theme, with the Arabic keyboard">
+  &nbsp;
+  <img src="docs/images/app-function-keys.png" width="180" alt="The app in the Aurora Lite theme, with the function keys">
 </p>
 
 First public release; in daily use since 2024. Maintained on spare time: issues and pull requests are read, but answers may take a while.

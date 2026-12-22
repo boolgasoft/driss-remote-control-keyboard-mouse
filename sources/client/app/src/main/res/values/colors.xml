@@ -19,4 +19,18 @@
     <color name="graphiteViolet">#FF5D4B75</color>
     <color name="graphiteLetter">#FF40375A</color>
     <color name="graphiteOrange">#FF733100</color>
+
+    <!-- Aurora -->
+    <color name="auroraNight">#FF0A0F24</color>
+    <color name="auroraPanel">#FF131A33</color>
+    <color name="auroraPanelFunction">#FF182142</color>
+    <color name="auroraTouchpad">#FF0F2C44</color>
+    <color name="auroraTouchpadEnd">#FF2B1B4D</color>
+    <color name="auroraCyan">#FF3FDDF0</color>
+    <color name="auroraBlue">#FF7C8CF5</color>
+    <color name="auroraViolet">#FFC46CF2</color>
+    <color name="auroraPink">#FFFF5EA8</color>
+    <color name="auroraText">#FFE8EDFF</color>
+    <color name="auroraHint">#FF8A97C8</color>
+    <color name="auroraMark">#FF8FE3F0</color>
 </resources>

@@ -174,7 +174,8 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
         val lSkin = funcboardSkin()
         findViewById<ComposeView>(R.id.drissKeyboard).setContent {
             Funcboard(mKeyboard, letters = lSkin.letters, functions = lSkin.functions,
-                popup = lSkin.popup, onVibrate = { App.vibrateKey(it) },
+                popup = lSkin.popup, cornerRadius = lSkin.cornerRadius,
+                keySpacing = lSkin.keySpacing, onVibrate = { App.vibrateKey(it) },
                 keyVibrationMs = mKeyVibrationMs.intValue)
         }
         holdFirstDraw()

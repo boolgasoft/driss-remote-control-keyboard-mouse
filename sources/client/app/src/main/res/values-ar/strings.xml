@@ -62,6 +62,8 @@
     <string name="text_skin">السمة</string>
     <string name="text_skin_full_moon">البدر</string>
     <string name="text_skin_graphite">غرافيت</string>
+    <string name="text_skin_aurora">الشفق</string>
+    <string name="text_skin_aurora_lite">الشفق لايت</string>
     <string name="text_language_device">لغة هذا الجهاز</string>
     <string name="text_no_remote_computer">لا يوجد حاسوب بعيد</string>
     <string name="text_no_remote_computer_selected">لم يُختر أي حاسوب بعيد\nالقائمة ⋮ > الحواسيب البعيدة</string>

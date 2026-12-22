@@ -61,6 +61,8 @@
     <string name="text_skin">Thème</string>
     <string name="text_skin_full_moon">Pleine Lune</string>
     <string name="text_skin_graphite">Graphite</string>
+    <string name="text_skin_aurora">Aurore</string>
+    <string name="text_skin_aurora_lite">Aurore Lite</string>
     <string name="text_language_device">Langue de cet appareil</string>
     <string name="text_no_remote_computer">Aucun ordinateur distant</string>
     <string name="text_no_remote_computer_selected">Aucun ordinateur distant choisi\nMenu ⋮ > Ordinateurs distants</string>

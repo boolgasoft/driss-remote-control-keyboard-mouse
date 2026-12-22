@@ -89,7 +89,8 @@ The app connects when its main screen is shown, and disconnects as soon as you l
 
 **Language**: the interface language (English, French, Arabic), or the phone's.
 
-**Appearance**: the theme, **Graphite** or **Full Moon**.
+**Appearance**: the theme: **Graphite**, **Full Moon**, **Aurora** (glowing outlines from cyan
+to violet on a night blue) or **Aurora Lite** (the same, without the glow).
 
 **Keyboard**:
 

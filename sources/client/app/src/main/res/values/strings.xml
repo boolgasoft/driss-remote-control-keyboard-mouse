@@ -42,7 +42,6 @@
     <string name="text_license_driss">%1$s is distributed under the Apache License 2.0.</string>
     <string name="text_ok">OK</string>
     <string name="text_close">Close</string>
-    <string name="text_close_symbol" translatable="false">✕</string>
     <string name="text_layout_switch">The remote computer cannot handle %1$s.\nSwitch to %2$s?</string>
     <string name="text_layout_unsupported">The remote computer cannot handle %1$s.</string>
     <!-- Android 17 and later: the local network is a permission -->
@@ -71,6 +70,8 @@
     <string name="text_skin">Theme</string>
     <string name="text_skin_full_moon">Full Moon</string>
     <string name="text_skin_graphite">Graphite</string>
+    <string name="text_skin_aurora">Aurora</string>
+    <string name="text_skin_aurora_lite">Aurora Lite</string>
     <string name="text_language_device">This device\'s language</string>
     <string name="text_no_remote_computer">No remote computer</string>
     <string name="text_no_remote_computer_selected">No remote computer selected\nMenu ⋮ > Remote computers</string>

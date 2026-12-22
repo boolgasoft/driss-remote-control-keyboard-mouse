@@ -33,6 +33,21 @@
 
         <item name="drissFrame">@color/fullMoonBlue</item>
         <item name="drissTouchpad">@color/fullMoonYellow</item>
+        <item name="drissTouchpadEnd">@color/fullMoonYellow</item>
+        <item name="drissTouchpadCorner">0dp</item>
+        <item name="drissTouchpadBottomCorner">0dp</item>
+        <item name="drissTouchpadGap">0dp</item>
+        <item name="drissMouseButtonCorner">0dp</item>
+        <item name="drissMouseButtonBottomCorner">0dp</item>
+        <item name="drissMouseButtonOuterCorner">16dp</item>
+        <item name="drissOutlineWidth">0dp</item>
+        <item name="drissOutlineStart">@android:color/transparent</item>
+        <item name="drissOutlineMiddle">@android:color/transparent</item>
+        <item name="drissOutlineEnd">@android:color/transparent</item>
+        <item name="drissGlow">0dp</item>
+        <item name="drissKeyCorner">4dp</item>
+        <item name="drissKeySpacing">4dp</item>
+        <item name="drissPopupBorderWidth">@dimen/driss_gap</item>
         <item name="drissTouchpadMark">@color/fullMoonBlue</item>
         <item name="drissKeyboardBackground">@color/fullMoonBlue</item>
         <item name="drissMouseButton">@color/fullMoonYellow</item>
@@ -62,7 +77,6 @@
         <item name="drissPopupKeyContent">@color/fullMoonBlue</item>
         <item name="drissPopupPressed">#FFDCEB7A</item>
         <item name="drissPopupPressedContent">@color/fullMoonBlue</item>
-        <item name="drissBanner">@color/fullMoonYellow</item>
         <item name="drissBannerContent">@color/fullMoonBlue</item>
     </style>
 
@@ -86,6 +100,21 @@
 
         <item name="drissFrame">@color/graphiteSlate</item>
         <item name="drissTouchpad">@color/graphiteGrey</item>
+        <item name="drissTouchpadEnd">@color/graphiteGrey</item>
+        <item name="drissTouchpadCorner">0dp</item>
+        <item name="drissTouchpadBottomCorner">0dp</item>
+        <item name="drissTouchpadGap">0dp</item>
+        <item name="drissMouseButtonCorner">0dp</item>
+        <item name="drissMouseButtonBottomCorner">0dp</item>
+        <item name="drissMouseButtonOuterCorner">16dp</item>
+        <item name="drissOutlineWidth">0dp</item>
+        <item name="drissOutlineStart">@android:color/transparent</item>
+        <item name="drissOutlineMiddle">@android:color/transparent</item>
+        <item name="drissOutlineEnd">@android:color/transparent</item>
+        <item name="drissGlow">0dp</item>
+        <item name="drissKeyCorner">4dp</item>
+        <item name="drissKeySpacing">4dp</item>
+        <item name="drissPopupBorderWidth">@dimen/driss_gap</item>
         <item name="drissTouchpadMark">@color/graphiteDark</item>
         <item name="drissKeyboardBackground">@color/graphiteSlate</item>
         <item name="drissMouseButton">@color/graphiteDark</item>
@@ -115,7 +144,6 @@
         <item name="drissPopupKeyContent">@color/graphiteKey</item>
         <item name="drissPopupPressed">@color/graphiteViolet</item>
         <item name="drissPopupPressedContent">@color/graphiteLight</item>
-        <item name="drissBanner">@color/graphiteOrange</item>
         <item name="drissBannerContent">@color/graphiteLight</item>
     </style>
 
@@ -127,22 +155,95 @@
         <item name="android:navigationBarColor">@color/graphiteSlate</item>
     </style>
 
+    <!-- Aurora: on a night blue, each element ringed with a glowing line, from cyan on the left
+         to violet on the right; cyan when pressed, violet when armed, pink when locked or long
+         pressed. -->
+    <style name="Skin.Aurora" parent="">
+        <item name="colorPrimary">@color/auroraNight</item>
+        <item name="colorPrimaryDark">@color/auroraNight</item>
+        <item name="colorAccent">@color/auroraCyan</item>
+
+        <item name="drissFrame">@color/auroraNight</item>
+        <item name="drissTouchpad">@color/auroraTouchpad</item>
+        <item name="drissTouchpadEnd">@color/auroraTouchpadEnd</item>
+        <item name="drissTouchpadCorner">12dp</item>
+        <item name="drissTouchpadBottomCorner">12dp</item>
+        <item name="drissTouchpadGap">3dp</item>
+        <item name="drissMouseButtonCorner">10dp</item>
+        <item name="drissMouseButtonBottomCorner">0dp</item>
+        <item name="drissMouseButtonOuterCorner">16dp</item>
+        <item name="drissTouchpadMark">@color/auroraMark</item>
+        <item name="drissKeyboardBackground">@color/auroraNight</item>
+        <item name="drissMouseButton">@color/auroraPanel</item>
+        <item name="drissOutlineWidth">1.5dp</item>
+        <item name="drissOutlineStart">@color/auroraCyan</item>
+        <item name="drissOutlineMiddle">@color/auroraBlue</item>
+        <item name="drissOutlineEnd">@color/auroraViolet</item>
+        <item name="drissGlow">2dp</item>
+        <item name="drissKeyCorner">8dp</item>
+        <item name="drissKeySpacing">7dp</item>
+        <item name="drissPopupBorderWidth">2dp</item>
+        <item name="drissPressed">@color/auroraCyan</item>
+        <item name="drissPressedContent">@color/auroraNight</item>
+        <item name="drissLocked">@color/auroraPink</item>
+        <item name="drissLockedContent">@color/auroraNight</item>
+        <item name="drissLetter">@color/auroraPanel</item>
+        <item name="drissLetterContent">@color/auroraText</item>
+        <item name="drissLetterPressed">@color/auroraCyan</item>
+        <item name="drissLetterPressedContent">@color/auroraNight</item>
+        <item name="drissLetterHint">@color/auroraHint</item>
+        <item name="drissFunction">@color/auroraPanelFunction</item>
+        <item name="drissFunctionContent">@color/auroraText</item>
+        <item name="drissFunctionPressed">@color/auroraCyan</item>
+        <item name="drissFunctionPressedContent">@color/auroraNight</item>
+        <item name="drissFunctionHint">@color/auroraHint</item>
+        <item name="drissFunctionArmed">@color/auroraViolet</item>
+        <item name="drissFunctionArmedContent">@color/auroraNight</item>
+        <item name="drissFunctionLocked">@color/auroraPink</item>
+        <item name="drissFunctionLockedContent">@color/auroraNight</item>
+        <item name="drissFunctionLongPressed">@color/auroraPink</item>
+        <item name="drissFunctionLongPressedContent">@color/auroraNight</item>
+        <item name="drissPopup">@color/auroraNight</item>
+        <item name="drissPopupBorder">@color/auroraViolet</item>
+        <item name="drissPopupKey">@color/auroraPanel</item>
+        <item name="drissPopupKeyContent">@color/auroraText</item>
+        <item name="drissPopupPressed">@color/auroraCyan</item>
+        <item name="drissPopupPressedContent">@color/auroraNight</item>
+        <item name="drissBannerContent">@color/auroraText</item>
+    </style>
+
+    <!-- The main screen in Aurora: its bars in the night blue. -->
+    <style name="Skin.Aurora.Control" parent="">
+        <item name="android:windowBackground">@color/auroraNight</item>
+        <item name="colorPrimary">@color/auroraNight</item>
+        <item name="colorPrimaryDark">@color/auroraNight</item>
+        <item name="android:statusBarColor">@color/auroraNight</item>
+        <item name="android:navigationBarColor">@color/auroraNight</item>
+    </style>
+
+    <!-- Aurora Lite: Aurora without the halos. -->
+    <style name="Skin.AuroraLite" parent="Skin.Aurora">
+        <item name="drissGlow">0dp</item>
+    </style>
+
+    <style name="Skin.AuroraLite.Control" parent="Skin.Aurora.Control" />
+
     <style name="MouseButtonLeft">
-        <item name="android:background">@drawable/mousebutton_left_background</item>
+        <item name="mouseButtonPosition">left</item>
         <item name="android:layout_margin">@dimen/driss_half_gap</item>
         <item name="android:clickable">true</item>
         <item name="android:checkable">true</item>
     </style>
 
     <style name="MouseButtonRight">
-        <item name="android:background">@drawable/mousebutton_right_background</item>
+        <item name="mouseButtonPosition">right</item>
         <item name="android:layout_margin">@dimen/driss_half_gap</item>
         <item name="android:clickable">true</item>
         <item name="android:checkable">false</item>
     </style>
 
     <style name="MouseButtonMiddle">
-        <item name="android:background">@drawable/mousebutton_middle_background</item>
+        <item name="mouseButtonPosition">middle</item>
         <item name="android:layout_margin">@dimen/driss_half_gap</item>
         <item name="android:clickable">true</item>
         <item name="android:checkable">false</item>

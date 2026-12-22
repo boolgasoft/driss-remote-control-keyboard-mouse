@@ -10,6 +10,33 @@
     <!-- Behind the keys, between them. -->
     <attr name="drissKeyboardBackground" format="color" />
     <attr name="drissMouseButton" format="color" />
+    <!-- The mouse buttons' corners, top and bottom; the top outer one of the left and right
+         buttons, on the screen's edge, has its own. -->
+    <attr name="drissMouseButtonCorner" format="dimension" />
+    <attr name="drissMouseButtonBottomCorner" format="dimension" />
+    <attr name="drissMouseButtonOuterCorner" format="dimension" />
+    <!-- The touchpad's fill goes from drissTouchpad (top left) to drissTouchpadEnd (bottom
+         right): the same colour for a plain fill. Its corners, top and bottom: 0dp for square
+         ones. -->
+    <attr name="drissTouchpadEnd" format="color" />
+    <attr name="drissTouchpadCorner" format="dimension" />
+    <attr name="drissTouchpadBottomCorner" format="dimension" />
+    <!-- The space above and below the touchpad, between it and the mouse buttons and keyboard. -->
+    <attr name="drissTouchpadGap" format="dimension" />
+
+    <!-- A line around the touchpad, the mouse buttons and the keys, whose colour goes from
+         start (left) through middle to end (right) across the screen; none at 0dp. The glow is
+         a halo along it (on the keys, at most half the gap between them). -->
+    <attr name="drissOutlineWidth" format="dimension" />
+    <attr name="drissOutlineStart" format="color" />
+    <attr name="drissOutlineMiddle" format="color" />
+    <attr name="drissOutlineEnd" format="color" />
+    <attr name="drissGlow" format="dimension" />
+    <!-- The corners of the keys, and the space between them (and in the popup of variants). -->
+    <attr name="drissKeyCorner" format="dimension" />
+    <attr name="drissKeySpacing" format="dimension" />
+    <!-- The width of the line around the popup of variants (drissPopupBorder). -->
+    <attr name="drissPopupBorderWidth" format="dimension" />
 
     <!-- A mouse button pressed, and held for drag and drop (with its padlock). -->
     <attr name="drissPressed" format="color" />
@@ -48,6 +75,22 @@
     <attr name="drissPopupPressedContent" format="color" />
 
     <!-- The banners above the touchpad (layout changed, local network refused). -->
-    <attr name="drissBanner" format="color" />
+    <!-- The text of a banner. The banner is drawn as the touchpad, its buttons as a locked
+         mouse button (drissLocked), with the keys' corners. -->
     <attr name="drissBannerContent" format="color" />
+
+    <!-- A button of a banner: closeCross, a close button, with a drawn cross for text (the
+         character ✕ came out thinner than the other buttons' text). -->
+    <declare-styleable name="BannerButton">
+        <attr name="closeCross" format="boolean" />
+    </declare-styleable>
+
+    <!-- A mouse button: where it is in its row, for its corners. -->
+    <declare-styleable name="LockableButton">
+        <attr name="mouseButtonPosition" format="enum">
+            <enum name="left" value="0" />
+            <enum name="middle" value="1" />
+            <enum name="right" value="2" />
+        </attr>
+    </declare-styleable>
 </resources>

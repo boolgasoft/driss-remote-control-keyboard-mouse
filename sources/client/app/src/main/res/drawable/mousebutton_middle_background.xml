@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Locked (long press, for drag and drop): orange, whatever the other states. -->
-    <item android:drawable="@drawable/mousebutton_middle_shape_locked" android:state_activated="true" />
-    <item android:drawable="@drawable/mousebutton_middle_shape_pressed" android:state_pressed="true" />
-    <item android:drawable="@drawable/mousebutton_middle_shape" />
-</selector>

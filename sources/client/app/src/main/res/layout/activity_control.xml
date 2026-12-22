@@ -57,14 +57,14 @@
 			android:layout_weight="1"
 			android:layout_marginStart="@dimen/driss_gap"
 			android:layout_marginEnd="@dimen/driss_gap"
-			android:layout_marginBottom="0dp"
-			android:layoutDirection="ltr"
-			android:background="@drawable/touchpad_background" />
+			android:layout_marginTop="?attr/drissTouchpadGap"
+			android:layout_marginBottom="?attr/drissTouchpadGap"
+			android:layoutDirection="ltr" />
 
 		<!-- Shown only when the PC can hardly type the chosen layout: takes its room from
 			the touchpad, not from the keyboard. OK then the close cross, on purpose: a banner, not
 			a dialog (ButtonOrder). -->
-		<LinearLayout
+		<boolgasoft.driss.ui.view.BannerLayout
 			android:id="@+id/layoutBanner"
 			tools:ignore="ButtonOrder"
 			android:layout_width="match_parent"
@@ -72,7 +72,7 @@
 			android:layout_marginStart="@dimen/driss_gap"
 			android:layout_marginEnd="@dimen/driss_gap"
 			android:layout_marginTop="@dimen/driss_gap"
-			android:background="?attr/drissBanner"
+			android:layout_marginBottom="?attr/drissTouchpadGap"
 			android:gravity="center_vertical"
 			android:orientation="horizontal"
 			android:padding="6dp"
@@ -85,26 +85,27 @@
 				android:layout_weight="1"
 				android:textColor="?attr/drissBannerContent" />
 
-			<Button
+			<boolgasoft.driss.ui.view.BannerButton
+				android:layout_marginStart="6dp"
 				android:id="@+id/layoutBannerSwitch"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
 				android:minHeight="0dp"
 				android:text="@string/text_ok" />
 
-			<Button
+			<boolgasoft.driss.ui.view.BannerButton
+				android:layout_marginStart="6dp"
 				android:id="@+id/layoutBannerClose"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
-				android:minWidth="0dp"
 				android:minHeight="0dp"
 				android:contentDescription="@string/text_close"
-				android:text="@string/text_close_symbol" />
-		</LinearLayout>
+				app:closeCross="true" />
+		</boolgasoft.driss.ui.view.BannerLayout>
 
 		<!-- A newer version of DRISS (AppUpdateCheck): its page, or the servers to update
 			first. Install (or View) then the close cross, as the layout banner. -->
-		<LinearLayout
+		<boolgasoft.driss.ui.view.BannerLayout
 			android:id="@+id/updateBanner"
 			tools:ignore="ButtonOrder"
 			android:layout_width="match_parent"
@@ -112,7 +113,7 @@
 			android:layout_marginStart="@dimen/driss_gap"
 			android:layout_marginEnd="@dimen/driss_gap"
 			android:layout_marginTop="@dimen/driss_gap"
-			android:background="?attr/drissBanner"
+			android:layout_marginBottom="?attr/drissTouchpadGap"
 			android:gravity="center_vertical"
 			android:orientation="horizontal"
 			android:padding="6dp"
@@ -125,33 +126,34 @@
 				android:layout_weight="1"
 				android:textColor="?attr/drissBannerContent" />
 
-			<Button
+			<boolgasoft.driss.ui.view.BannerButton
+				android:layout_marginStart="6dp"
 				android:id="@+id/updateBannerAction"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
 				android:minHeight="0dp"
 				android:text="@string/text_view" />
 
-			<Button
+			<boolgasoft.driss.ui.view.BannerButton
+				android:layout_marginStart="6dp"
 				android:id="@+id/updateBannerClose"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
-				android:minWidth="0dp"
 				android:minHeight="0dp"
 				android:contentDescription="@string/text_close"
-				android:text="@string/text_close_symbol" />
-		</LinearLayout>
+				app:closeCross="true" />
+		</boolgasoft.driss.ui.view.BannerLayout>
 
 		<!-- Android 17 and later, local network access refused: no connection without it, so
 			no close button. -->
-		<LinearLayout
+		<boolgasoft.driss.ui.view.BannerLayout
 			android:id="@+id/networkBanner"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:layout_marginStart="@dimen/driss_gap"
 			android:layout_marginEnd="@dimen/driss_gap"
 			android:layout_marginTop="@dimen/driss_gap"
-			android:background="?attr/drissBanner"
+			android:layout_marginBottom="?attr/drissTouchpadGap"
 			android:gravity="center_vertical"
 			android:orientation="horizontal"
 			android:padding="6dp"
@@ -164,13 +166,14 @@
 				android:text="@string/text_local_network_needed"
 				android:textColor="?attr/drissBannerContent" />
 
-			<Button
+			<boolgasoft.driss.ui.view.BannerButton
+				android:layout_marginStart="6dp"
 				android:id="@+id/networkBannerAllow"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
 				android:minHeight="0dp"
 				android:text="@string/text_allow" />
-		</LinearLayout>
+		</boolgasoft.driss.ui.view.BannerLayout>
 
 	</LinearLayout>
 
