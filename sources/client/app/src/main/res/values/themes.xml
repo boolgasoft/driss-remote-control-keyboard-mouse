@@ -179,7 +179,7 @@
         <item name="drissOutlineStart">@color/auroraCyan</item>
         <item name="drissOutlineMiddle">@color/auroraBlue</item>
         <item name="drissOutlineEnd">@color/auroraViolet</item>
-        <item name="drissGlow">2dp</item>
+        <item name="drissGlow">@dimen/aurora_glow</item>
         <item name="drissKeyCorner">8dp</item>
         <item name="drissKeySpacing">7dp</item>
         <item name="drissPopupBorderWidth">2dp</item>

@@ -20,7 +20,7 @@
 		<LinearLayout
 			android:id="@+id/clickLayout"
 			android:layout_width="fill_parent"
-			android:layout_height="50dp"
+			android:layout_height="@dimen/driss_mouse_buttons_height"
 			android:layout_margin="@dimen/driss_half_gap"
 			android:layoutDirection="ltr"
 			android:orientation="horizontal">

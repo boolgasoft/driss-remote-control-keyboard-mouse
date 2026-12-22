@@ -6,4 +6,10 @@
     <!-- Half a gap, around each of two neighbours (the mouse buttons and their row): together,
          one gap. -->
     <dimen name="driss_half_gap">2dp</dimen>
+    <!-- The height of the mouse buttons' row. Taller on a tablet (values-sw600dp): next to its
+         larger touchpad and keys, 50dp looked squashed. -->
+    <dimen name="driss_mouse_buttons_height">50dp</dimen>
+    <!-- The halo of the Aurora skin. Wider on a tablet (values-sw600dp): its keys are two to
+         three times larger, seen from further away, and 2dp went unseen there. -->
+    <dimen name="aurora_glow">2dp</dimen>
 </resources>

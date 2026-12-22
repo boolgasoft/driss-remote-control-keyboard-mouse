@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A tablet: see values/dimens.xml. -->
+    <dimen name="driss_mouse_buttons_height">72dp</dimen>
+    <dimen name="aurora_glow">4dp</dimen>
+</resources>
