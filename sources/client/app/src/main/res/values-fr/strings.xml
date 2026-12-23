@@ -4,23 +4,25 @@
     <string name="text_remote_computers">Ordinateurs distants</string>
     <string name="text_pointer_and_wheel">Pointeur et molette</string>
     <string name="text_pointer_speed">Vitesse du pointeur</string>
-    <string name="text_pointer_speed_summary">Plus grand, plus rapide</string>
+    <string name="text_pointer_speed_summary">Plus grand, plus rapide.</string>
     <string name="text_wheel_area_width">Largeur de la zone de molette</string>
     <string name="text_wheel_area_width_summary">En dp (1 dp ≈ 0,16 mm). 0 : pas de zone, la molette se fait à deux doigts.</string>
     <string name="text_wheel_step">Course d\'un cran de molette</string>
-    <string name="text_wheel_step_summary">En pixels : la distance que le doigt parcourt pour un cran</string>
+    <string name="text_wheel_step_summary">En pixels. La distance que le doigt parcourt pour un cran.</string>
     <string name="text_wheel_acceleration">Accélération de la molette</string>
     <string name="text_dblclick_delay">Délai du double clic</string>
+    <string name="text_dblclick_delay_summary">En ms. 0 pour désactiver et laisser l\'ordinateur distant gérer seul les doubles clics.</string>
     <string name="text_long_press_delay">Délai de l\'appui long</string>
+    <string name="text_long_press_delay_summary">En ms. Avant qu\'un bouton de la souris se verrouille.</string>
     <string name="text_click_tolerance">Tolérance du clic</string>
-    <string name="text_click_tolerance_summary">En pixels : un doigt qui bouge moins pendant un appui fait quand même un clic</string>
+    <string name="text_click_tolerance_summary">En pixels. Un doigt qui bouge moins pendant un appui fait quand même un clic.</string>
     <string name="text_options">Options</string>
     <string name="text_keyboard_vibration">Vibration du clavier</string>
     <string name="text_touchpad_vibration">Vibration du touchpad</string>
-    <string name="text_vibration_summary">En ms, 0 pour aucune ; trop courte, certains téléphones ne la font pas sentir</string>
+    <string name="text_vibration_summary">En ms. 0 pour aucune. Une durée trop courte peut rendre la vibration imperceptible sur certains appareils.</string>
     <string name="text_debug">Débogage</string>
     <string name="text_show_when_locked">Sur l\'écran verrouillé</string>
-    <string name="text_show_when_locked_summary">Si DRISS est ouvert quand l\'écran se verrouille, il revient au réveil sans déverrouillage. Quiconque tient cet appareil peut alors piloter l\'ordinateur distant.</string>
+    <string name="text_show_when_locked_summary">Conserver DRISS sur l\'écran de verrouillage. (Quiconque a un accès physique à cet appareil peut alors piloter l\'ordinateur distant.)</string>
     <string name="text_connection_established">Connexion établie</string>
     <string name="text_connection_closed">Connexion fermée</string>
     <string name="text_connection_refused">Connexion refusée</string>
@@ -84,11 +86,11 @@
     <string name="text_default_value">Par défaut : %1$s.</string>
     <string name="text_default">Par défaut</string>
     <string name="text_keyboard_height">Hauteur du clavier</string>
-    <string name="text_keyboard_height_summary" formatted="false">En % de la hauteur de l\'écran</string>
-    <string name="text_keyboard_long_press_summary">En ms : avant qu\'une touche montre ses variantes</string>
+    <string name="text_keyboard_height_summary" formatted="false">En % de la hauteur de l\'écran.</string>
+    <string name="text_keyboard_long_press_summary">En ms. Avant qu\'une touche montre ses variantes.</string>
     <string name="text_new_computer">Nouvel ordinateur</string>
     <string name="text_update_check">Rechercher les mises à jour</string>
-    <string name="text_update_check_summary">À chaque lancement, demande à GitHub si une nouvelle version de DRISS est sortie. GitHub voit l\'adresse internet de cet appareil.</string>
+    <string name="text_update_check_summary">À chaque lancement, demande à GitHub si une nouvelle version de DRISS est sortie. (GitHub voit l\'adresse internet de cet appareil.)</string>
     <string name="text_update">Mise à jour</string>
     <string name="text_update_available">DRISS %1$s est disponible.</string>
     <string name="text_update_servers_first">DRISS %1$s est disponible. Mettez d\'abord à jour le serveur sur : %2$s. Sans quoi, cette application ne pourrait plus s\'y connecter.</string>

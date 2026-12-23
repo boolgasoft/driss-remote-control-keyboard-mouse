@@ -12,23 +12,25 @@
     <string name="text_remote_computers">Remote computers</string>
     <string name="text_pointer_and_wheel">Pointer and wheel</string>
     <string name="text_pointer_speed">Pointer speed</string>
-    <string name="text_pointer_speed_summary">Higher is faster</string>
+    <string name="text_pointer_speed_summary">Higher is faster.</string>
     <string name="text_wheel_area_width">Wheel area width</string>
     <string name="text_wheel_area_width_summary">In dp (1 dp ≈ 0.16 mm). 0: no area, scroll with two fingers.</string>
     <string name="text_wheel_step">Wheel notch travel</string>
-    <string name="text_wheel_step_summary">In pixels: how far the finger travels for one notch</string>
+    <string name="text_wheel_step_summary">In pixels. How far the finger travels for one notch.</string>
     <string name="text_wheel_acceleration">Wheel acceleration</string>
     <string name="text_dblclick_delay">Double click delay</string>
+    <string name="text_dblclick_delay_summary">In ms. 0 to turn it off and let the remote computer handle double clicks on its own.</string>
     <string name="text_long_press_delay">Long press delay</string>
+    <string name="text_long_press_delay_summary">In ms. Before a mouse button locks.</string>
     <string name="text_click_tolerance">Click tolerance</string>
-    <string name="text_click_tolerance_summary">In pixels: a finger that moves less during a press still makes a click</string>
+    <string name="text_click_tolerance_summary">In pixels. A finger that moves less during a press still makes a click.</string>
     <string name="text_options">Options</string>
     <string name="text_keyboard_vibration">Keyboard vibration</string>
     <string name="text_touchpad_vibration">Touchpad vibration</string>
-    <string name="text_vibration_summary">In ms, 0 for none; too short, some phones do not let it be felt</string>
+    <string name="text_vibration_summary">In ms. 0 for none. Too short a vibration may not be felt on some devices.</string>
     <string name="text_debug">Debug</string>
     <string name="text_show_when_locked">On the lock screen</string>
-    <string name="text_show_when_locked_summary">If DRISS is open when the screen locks, it comes back on wake without unlocking. Anyone holding this device can then control the remote computer.</string>
+    <string name="text_show_when_locked_summary">Keep DRISS on the lock screen. (Anyone with physical access to this device can then control the remote computer.)</string>
     <string name="text_connection_established">Connection established</string>
     <string name="text_connection_closed">Connection closed</string>
     <string name="text_connection_refused">Connection refused</string>
@@ -93,12 +95,12 @@
     <string name="text_default_value">Default: %1$s.</string>
     <string name="text_default">Default</string>
     <string name="text_keyboard_height">Keyboard height</string>
-    <string name="text_keyboard_height_summary" formatted="false">In % of the screen height</string>
-    <string name="text_keyboard_long_press_summary">In ms: before a key shows its variants</string>
+    <string name="text_keyboard_height_summary" formatted="false">In % of the screen height.</string>
+    <string name="text_keyboard_long_press_summary">In ms. Before a key shows its variants.</string>
     <string name="text_new_computer">New computer</string>
     <string name="text_hint_host" translatable="false">192.168.x.x</string>
     <string name="text_update_check">Check for updates</string>
-    <string name="text_update_check_summary">At each start, asks GitHub whether a new version of DRISS is out. GitHub sees this device\'s internet address.</string>
+    <string name="text_update_check_summary">At each start, asks GitHub whether a new version of DRISS is out. (GitHub sees this device\'s internet address.)</string>
     <string name="text_update">Update</string>
     <string name="text_update_available">DRISS %1$s is available.</string>
     <string name="text_update_servers_first">DRISS %1$s is available. First update the server on: %2$s. Otherwise, this app could no longer connect to it.</string>

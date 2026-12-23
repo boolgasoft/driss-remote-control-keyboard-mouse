@@ -5,23 +5,25 @@
     <string name="text_remote_computers">الحواسيب البعيدة</string>
     <string name="text_pointer_and_wheel">المؤشر والعجلة</string>
     <string name="text_pointer_speed">سرعة المؤشر</string>
-    <string name="text_pointer_speed_summary">كلما زادت كان أسرع</string>
+    <string name="text_pointer_speed_summary">كلما زادت كان أسرع.</string>
     <string name="text_wheel_area_width">عرض منطقة العجلة</string>
     <string name="text_wheel_area_width_summary">بوحدة dp (1 dp ≈ 0.16 مم). 0: بلا منطقة، والتمرير بإصبعين.</string>
     <string name="text_wheel_step">مسافة درجة العجلة</string>
-    <string name="text_wheel_step_summary">بالبكسل: المسافة التي يقطعها الإصبع لدرجة واحدة</string>
+    <string name="text_wheel_step_summary">بالبكسل. المسافة التي يقطعها الإصبع لدرجة واحدة.</string>
     <string name="text_wheel_acceleration">تسارع العجلة</string>
     <string name="text_dblclick_delay">مهلة النقر المزدوج</string>
+    <string name="text_dblclick_delay_summary">بالملّي ثانية. 0 لتعطيله وترك الحاسوب البعيد يتعامل وحده مع النقر المزدوج.</string>
     <string name="text_long_press_delay">مهلة الضغط المطوّل</string>
+    <string name="text_long_press_delay_summary">بالملّي ثانية. قبل أن يُقفَل زر الفأرة.</string>
     <string name="text_click_tolerance">هامش النقر</string>
-    <string name="text_click_tolerance_summary">بالبكسل: إذا تحرّك الإصبع أقل من ذلك أثناء الضغط، يُحتسب نقرًا رغم ذلك</string>
+    <string name="text_click_tolerance_summary">بالبكسل. إذا تحرّك الإصبع أقل من ذلك أثناء الضغط، يُحتسب نقرًا رغم ذلك.</string>
     <string name="text_options">خيارات</string>
     <string name="text_keyboard_vibration">اهتزاز لوحة المفاتيح</string>
     <string name="text_touchpad_vibration">اهتزاز لوحة اللمس</string>
-    <string name="text_vibration_summary">بالملّي ثانية، 0 لإيقافه؛ إذا كان قصيرًا جدًا، لا يُحَسّ على بعض الهواتف</string>
+    <string name="text_vibration_summary">بالملّي ثانية. 0 لإيقافه. قد لا يُحَسّ الاهتزاز القصير جدًا على بعض الأجهزة.</string>
     <string name="text_debug">التصحيح</string>
     <string name="text_show_when_locked">على شاشة القفل</string>
-    <string name="text_show_when_locked_summary">إذا كان DRISS مفتوحًا عند قفل الشاشة، يعود عند التنبيه دون فتح القفل. يستطيع عندها أي شخص يحمل هذا الجهاز التحكم في الحاسوب البعيد.</string>
+    <string name="text_show_when_locked_summary">إبقاء DRISS على شاشة القفل. (يستطيع عندها أي شخص يصل فعليًا إلى هذا الجهاز التحكم في الحاسوب البعيد.)</string>
     <string name="text_connection_established">تم الاتصال</string>
     <string name="text_connection_closed">أُغلق الاتصال</string>
     <string name="text_connection_refused">رُفض الاتصال</string>
@@ -85,11 +87,11 @@
     <string name="text_default_value">القيمة الافتراضية: %1$s.</string>
     <string name="text_default">الافتراضي</string>
     <string name="text_keyboard_height">ارتفاع لوحة المفاتيح</string>
-    <string name="text_keyboard_height_summary" formatted="false">نسبة مئوية من ارتفاع الشاشة</string>
-    <string name="text_keyboard_long_press_summary">بالمللي ثانية: قبل أن يعرض المفتاح بدائله</string>
+    <string name="text_keyboard_height_summary" formatted="false">نسبة مئوية من ارتفاع الشاشة.</string>
+    <string name="text_keyboard_long_press_summary">بالمللي ثانية. قبل أن يعرض المفتاح بدائله.</string>
     <string name="text_new_computer">حاسوب جديد</string>
     <string name="text_update_check">البحث عن التحديثات</string>
-    <string name="text_update_check_summary">عند كل تشغيل، يسأل GitHub عن صدور إصدار جديد من DRISS. يرى GitHub عنوان الإنترنت لهذا الجهاز.</string>
+    <string name="text_update_check_summary">عند كل تشغيل، يسأل GitHub عن صدور إصدار جديد من DRISS. (يرى GitHub عنوان الإنترنت لهذا الجهاز.)</string>
     <string name="text_update">تحديث</string>
     <string name="text_update_available">DRISS %1$s متاح.</string>
     <string name="text_update_servers_first">DRISS %1$s متاح. حدّث الخادم أولًا على: %2$s. وإلا فلن يتمكن هذا التطبيق من الاتصال به.</string>

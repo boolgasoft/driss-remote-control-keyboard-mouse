@@ -85,10 +85,10 @@ object DrissSettings {
         null, integer = false, min = 0.0, max = { 20.0 })
 
     val DOUBLE_CLICK_DELAY = Number("control_dblclick_delay", "350", R.string.text_dblclick_delay,
-        null, integer = true, min = 0.0, max = { 2000.0 })
+        R.string.text_dblclick_delay_summary, integer = true, min = 0.0, max = { 2000.0 })
 
     val LONG_PRESS_DELAY = Number("control_hold_delay", "500", R.string.text_long_press_delay,
-        null, integer = true, min = 100.0, max = { 2000.0 })
+        R.string.text_long_press_delay_summary, integer = true, min = 100.0, max = { 2000.0 })
 
     val CLICK_TOLERANCE = Number("control_motionless_distance", "5", R.string.text_click_tolerance,
         R.string.text_click_tolerance_summary, integer = true, min = 0.0, max = { 50.0 })
