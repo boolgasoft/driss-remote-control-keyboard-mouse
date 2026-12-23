@@ -49,6 +49,8 @@
         <item name="drissKeySpacing">4dp</item>
         <item name="drissPopupBorderWidth">@dimen/driss_gap</item>
         <item name="drissTouchpadMark">@color/fullMoonBlue</item>
+        <item name="drissWheelText">@color/fullMoonWheelText</item>
+        <item name="drissWheelVeil">@color/fullMoonVeil</item>
         <item name="drissKeyboardBackground">@color/fullMoonBlue</item>
         <item name="drissMouseButton">@color/fullMoonYellow</item>
         <item name="drissPressed">#FFDCEB7A</item>
@@ -116,6 +118,8 @@
         <item name="drissKeySpacing">4dp</item>
         <item name="drissPopupBorderWidth">@dimen/driss_gap</item>
         <item name="drissTouchpadMark">@color/graphiteDark</item>
+        <item name="drissWheelText">@color/graphiteDark</item>
+        <item name="drissWheelVeil">@color/graphiteVeil</item>
         <item name="drissKeyboardBackground">@color/graphiteSlate</item>
         <item name="drissMouseButton">@color/graphiteDark</item>
         <item name="drissPressed">@color/graphiteViolet</item>
@@ -173,6 +177,8 @@
         <item name="drissMouseButtonBottomCorner">0dp</item>
         <item name="drissMouseButtonOuterCorner">16dp</item>
         <item name="drissTouchpadMark">@color/auroraMark</item>
+        <item name="drissWheelText">@color/auroraWheelText</item>
+        <item name="drissWheelVeil">@color/auroraVeil</item>
         <item name="drissKeyboardBackground">@color/auroraNight</item>
         <item name="drissMouseButton">@color/auroraPanel</item>
         <item name="drissOutlineWidth">1.5dp</item>

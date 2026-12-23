@@ -7,6 +7,7 @@ import boolgasoft.funcboard.KeyboardSettings
 import boolgasoft.funcboard.LayoutCatalog
 import boolgasoft.driss.App
 import boolgasoft.driss.R
+import boolgasoft.driss.ui.view.TouchpadArea
 import boolgasoft.driss.ui.keyboard.AndroidLayouts
 import java.util.Locale
 
@@ -61,11 +62,16 @@ object DrissSettings {
     val POINTER_SPEED = Number("pointer_speed", "2", R.string.text_pointer_speed,
         R.string.text_pointer_speed_summary, integer = false, min = 0.1, max = { 20.0 })
 
-    /** In dp: up to the width of the screen, which the touchpad takes whole. */
+    /**
+     * In dp: up to a third of the touchpad's width (portrait), the screen less its two margins; 0
+     * for no wheel area: two fingers then turn the wheel, anywhere.
+     */
     val WHEEL_AREA_WIDTH = Number("wheel_bar_width", "75", R.string.text_wheel_area_width,
-        null, integer = false, min = 1.0, max = { context ->
+        R.string.text_wheel_area_width_summary, integer = false, min = 0.0, max = { context ->
             val lMetrics = context.resources.displayMetrics
-            Math.floor((lMetrics.widthPixels / lMetrics.density).toDouble())
+            val lWidth = minOf(lMetrics.widthPixels, lMetrics.heightPixels) -
+                2 * context.resources.getDimension(R.dimen.driss_gap)
+            Math.floor(lWidth / lMetrics.density * TouchpadArea.MAX_WHEEL_SHARE.toDouble())
         })
 
     /** In pixels: up to the height the touchpad has, the screen without the keyboard. */
@@ -147,9 +153,12 @@ object DrissSettings {
         AndroidLayouts.myLayouts(AndroidLayouts.deviceLayout(catalog)).add(id)
     }
 
-    /** Writes the default of every setting not set yet; the others are kept. */
+    /**
+     * Writes the default of every setting not set yet; the others are kept, but a wheel area
+     * wider than allowed: older versions took up to the whole touchpad. Brought back to the most.
+     */
     @JvmStatic
-    fun applyDefaults(preferences: SharedPreferences) {
+    fun applyDefaults(preferences: SharedPreferences, context: Context) {
         preferences.edit {
             for ((lNumber, lSwitch) in VIBRATION_SWITCHES) {
                 if (!preferences.contains(lNumber.key)) {
@@ -160,6 +169,11 @@ object DrissSettings {
                 if (!preferences.contains(lNumber.key)) {
                     putString(lNumber.key, lNumber.default)
                 }
+            }
+            val lWheelMax = WHEEL_AREA_WIDTH.max(context)
+            val lWheel = preferences.getString(WHEEL_AREA_WIDTH.key, null) ?: WHEEL_AREA_WIDTH.default
+            if ((lWheel.toDoubleOrNull() ?: 0.0) > lWheelMax) {
+                putString(WHEEL_AREA_WIDTH.key, format(lWheelMax))
             }
             for (lFlag in listOf(FOLLOW_REMOTE) + OPTIONS) {
                 if (!preferences.contains(lFlag.key)) {

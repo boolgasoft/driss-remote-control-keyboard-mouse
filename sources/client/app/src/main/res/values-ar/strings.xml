@@ -6,7 +6,8 @@
     <string name="text_pointer_and_wheel">المؤشر والعجلة</string>
     <string name="text_pointer_speed">سرعة المؤشر</string>
     <string name="text_pointer_speed_summary">كلما زادت كان أسرع</string>
-    <string name="text_wheel_area_width">عرض العجلة</string>
+    <string name="text_wheel_area_width">عرض منطقة العجلة</string>
+    <string name="text_wheel_area_width_summary">بوحدة dp (1 dp ≈ 0.16 مم). 0: بلا منطقة، والتمرير بإصبعين.</string>
     <string name="text_wheel_step">مسافة درجة العجلة</string>
     <string name="text_wheel_step_summary">بالبكسل: المسافة التي يقطعها الإصبع لدرجة واحدة</string>
     <string name="text_wheel_acceleration">تسارع العجلة</string>

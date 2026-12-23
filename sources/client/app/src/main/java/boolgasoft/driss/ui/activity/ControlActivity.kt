@@ -766,6 +766,15 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
                 App.sendCommandAsync(MouseButtonCommand(buttonCodeOf(view), lMouseCmdCode))
             }
 
+            TouchpadEvent.STATE_TWO_FINGER_TAP -> {
+                // a button held (drag and drop) stays so: two fingers there are an accident
+                if (mLeftLockableButton.isPressed || mMiddleLockableButton.isPressed || mRightLockableButton.isPressed) {
+                    return
+                }
+                App.sendCommandAsync(MouseButtonCommand(MouseButtonCommand.BUTTON_RIGHT, MouseButtonCommand.STATE_CLICK))
+                App.vibrate()
+            }
+
             TouchpadEvent.STATE_VERTICAL_WHEEL -> {
                 if (!lIsFromTouchpadArea) {
                     return

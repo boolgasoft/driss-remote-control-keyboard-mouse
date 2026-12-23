@@ -56,7 +56,7 @@ class App : Application() {
 
         // The file android.preference.PreferenceManager used (deprecated): the settings stay.
         sPreferences = getSharedPreferences(packageName + "_preferences", Context.MODE_PRIVATE)
-        DrissSettings.applyDefaults(sPreferences)
+        DrissSettings.applyDefaults(sPreferences, this)
 
         sVibrator = getSystemService(Vibrator::class.java)
 

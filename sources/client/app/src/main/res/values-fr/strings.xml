@@ -5,7 +5,8 @@
     <string name="text_pointer_and_wheel">Pointeur et molette</string>
     <string name="text_pointer_speed">Vitesse du pointeur</string>
     <string name="text_pointer_speed_summary">Plus grand, plus rapide</string>
-    <string name="text_wheel_area_width">Largeur de la molette</string>
+    <string name="text_wheel_area_width">Largeur de la zone de molette</string>
+    <string name="text_wheel_area_width_summary">En dp (1 dp ≈ 0,16 mm). 0 : pas de zone, la molette se fait à deux doigts.</string>
     <string name="text_wheel_step">Course d\'un cran de molette</string>
     <string name="text_wheel_step_summary">En pixels : la distance que le doigt parcourt pour un cran</string>
     <string name="text_wheel_acceleration">Accélération de la molette</string>

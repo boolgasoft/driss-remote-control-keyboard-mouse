@@ -13,7 +13,8 @@
     <string name="text_pointer_and_wheel">Pointer and wheel</string>
     <string name="text_pointer_speed">Pointer speed</string>
     <string name="text_pointer_speed_summary">Higher is faster</string>
-    <string name="text_wheel_area_width">Wheel width</string>
+    <string name="text_wheel_area_width">Wheel area width</string>
+    <string name="text_wheel_area_width_summary">In dp (1 dp ≈ 0.16 mm). 0: no area, scroll with two fingers.</string>
     <string name="text_wheel_step">Wheel notch travel</string>
     <string name="text_wheel_step_summary">In pixels: how far the finger travels for one notch</string>
     <string name="text_wheel_acceleration">Wheel acceleration</string>

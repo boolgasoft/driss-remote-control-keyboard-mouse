@@ -38,6 +38,13 @@ abstract class TouchpadGestureDetector {
         }
     }
 
+    /** The gesture is no longer this one's (a second finger, or taken by Android): no click. */
+    fun cancel() {
+        mSingleTapConfirmedHandler.removeCallbacksAndMessages(null)
+        mLongPressHandler.removeCallbacksAndMessages(null)
+        resetTimes()
+    }
+
     private fun resetTimes() {
         mFirstDownTime = NOT_SET
         mFirstUpTime = NOT_SET

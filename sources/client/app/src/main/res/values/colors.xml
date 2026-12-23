@@ -9,6 +9,8 @@
     <color name="fullMoonYellow">#FFA4CB05</color>
     <color name="fullMoonBlue">#FF010A37</color>
     <color name="fullMoonGrey">#FFA7ABB1</color>
+    <color name="fullMoonVeil">#80B8D719</color>
+    <color name="fullMoonWheelText">#FF3D4466</color>
 
     <!-- Graphite -->
     <color name="graphiteSlate">#FF61677A</color>
@@ -19,6 +21,7 @@
     <color name="graphiteViolet">#FF5D4B75</color>
     <color name="graphiteLetter">#FF40375A</color>
     <color name="graphiteOrange">#FF733100</color>
+    <color name="graphiteVeil">#12FFFFFF</color>
 
     <!-- Aurora -->
     <color name="auroraNight">#FF0A0F24</color>
@@ -33,4 +36,6 @@
     <color name="auroraText">#FFE8EDFF</color>
     <color name="auroraHint">#FF8A97C8</color>
     <color name="auroraMark">#FF8FE3F0</color>
+    <color name="auroraVeil">#1A8FE3F0</color>
+    <color name="auroraWheelText">#4D8FE3F0</color>
 </resources>

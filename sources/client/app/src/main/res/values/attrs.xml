@@ -5,8 +5,12 @@
     <!-- Main screen: around the touchpad, the mouse buttons and the keyboard. -->
     <attr name="drissFrame" format="color" />
     <attr name="drissTouchpad" format="color" />
-    <!-- Drawn on the touchpad: the logo, the line and the text of the wheel area. -->
+    <!-- Drawn on the touchpad: the logo. -->
     <attr name="drissTouchpadMark" format="color" />
+    <!-- The text of the wheel area, over its veil. -->
+    <attr name="drissWheelText" format="color" />
+    <!-- Laid over the wheel area, see-through: it shows an area above the touchpad. -->
+    <attr name="drissWheelVeil" format="color" />
     <!-- Behind the keys, between them. -->
     <attr name="drissKeyboardBackground" format="color" />
     <attr name="drissMouseButton" format="color" />

@@ -2,10 +2,10 @@ package boolgasoft.driss.ui.view
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Rect
-import android.graphics.Shader
+import android.graphics.RectF
 import android.graphics.drawable.LayerDrawable
 import android.util.AttributeSet
 import android.view.Gravity
@@ -16,13 +16,16 @@ import androidx.core.content.edit
 import boolgasoft.driss.App
 import boolgasoft.driss.R
 import boolgasoft.driss.ui.SkinShape
-import boolgasoft.driss.ui.skinColor
-import boolgasoft.driss.ui.skinDimension
 import boolgasoft.driss.ui.event.OnTouchpadEventListener
 import boolgasoft.driss.ui.event.TouchpadEvent
 import boolgasoft.driss.ui.event.TouchpadGestureDetector
+import boolgasoft.driss.ui.event.TwoFingerGesture
+import boolgasoft.driss.ui.skinColor
+import boolgasoft.driss.ui.skinDimension
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
@@ -34,6 +37,8 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
     private var mWheelDistanceParam = 30f
     private var mWheelAccelerationParam = 2f
     private var mWheelBarWidthParam = 0f
+    /** The setting, in pixels; what is used never passes a third of the view (applyWheelWidth). */
+    private var mWheelBarWidthWanted = 0f
 
     /** The "Pointer speed" setting: stretches the curve. */
     private var mPointerSpeed = 0f
@@ -58,24 +63,17 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
     private var mRemainderY = 0f
 
     private var mGestureDetector: TouchpadGestureDetector? = null
+    private val mTwoFingers = TwoFingerGesture()
 
     /** Created once, not at each draw. */
     private val mWheelPaint = Paint()
-    /** The line and the text of the wheel area, in the skin's colour for what is drawn on the touchpad. */
-    private val mMarkColor = context.skinColor(R.attr.drissTouchpadMark)
+    private val mWheelTextColor = context.skinColor(R.attr.drissWheelText)
+    private val mVeilColor = context.skinColor(R.attr.drissWheelVeil)
+    private val mVeilPath = Path()
     private val mTextBounds = Rect()
 
-    /** The skin's line (none at 0): the wheel area's edge is drawn with it. */
-    private val mOutlinePx = context.skinDimension(R.attr.drissOutlineWidth)
-    private val mGlowPx = if (mOutlinePx > 0f) context.skinDimension(R.attr.drissGlow) else 0f
-    private val mOutlineInsetPx = if (mOutlinePx > 0f) mGlowPx + mOutlinePx / 2f else 0f
     private val mCornerPx = context.skinDimension(R.attr.drissTouchpadCorner)
     private val mBottomCornerPx = context.skinDimension(R.attr.drissTouchpadBottomCorner)
-    private val mOutlineColors = intArrayOf(context.skinColor(R.attr.drissOutlineStart),
-        context.skinColor(R.attr.drissOutlineMiddle), context.skinColor(R.attr.drissOutlineEnd))
-    private val mOutlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    /** The width the line's gradient was made for. */
-    private var mOutlineShaderWidth = -1
 
     /** The touchpad itself, as the skin draws it. */
     private val mShape = SkinShape(context, floatArrayOf(mCornerPx, mCornerPx, mBottomCornerPx, mBottomCornerPx)).apply {
@@ -83,11 +81,36 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
     }
 
     init {
-        // the skin's shape, the watermark in its middle
+        // the skin's shape, the watermark in its middle, whatever the wheel area takes
         val lMark = AppCompatResources.getDrawable(context, R.drawable.image_gesture)
         background = if (lMark == null) mShape else LayerDrawable(arrayOf(mShape, lMark)).apply {
             setLayerGravity(1, Gravity.CENTER)
         }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        applyWheelWidth()
+    }
+
+    /**
+     * A third of the touchpad at most: DrissSettings keeps the setting within it, for the whole
+     * screen; the window may be narrower (split screen).
+     */
+    private fun applyWheelWidth() {
+        mWheelBarWidthParam = if (width > 0) min(mWheelBarWidthWanted, width * MAX_WHEEL_SHARE) else mWheelBarWidthWanted
+        placeVeil()
+        invalidate()
+    }
+
+    /** Over the wheel area, within the skin's line and the touchpad's right corners. */
+    private fun placeVeil() {
+        val lInset = mShape.insetPx
+        val lTop = max(0f, mCornerPx - context.skinDimension(R.attr.drissOutlineWidth))
+        val lBottom = max(0f, mBottomCornerPx - context.skinDimension(R.attr.drissOutlineWidth))
+        mVeilPath.reset()
+        mVeilPath.addRoundRect(RectF(width - mWheelBarWidthParam, lInset, width - lInset, height - lInset),
+            floatArrayOf(0f, 0f, lTop, lTop, lBottom, lBottom, 0f, 0f), Path.Direction.CW)
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
@@ -111,37 +134,13 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
         val lViewH = height.toFloat()
         val lDensity = resources.displayMetrics.density
 
-        // wheel area: its edge; with the skin's line, as thin, in its colour at that place, and
-        // short of the touchpad's corners
-        if (mOutlinePx > 0f) {
-            val lOutline = mOutlinePaint
-            if (mOutlineShaderWidth != width) {
-                lOutline.shader = LinearGradient(0f, 0f, lViewW, 0f, mOutlineColors, null, Shader.TileMode.CLAMP)
-                mOutlineShaderWidth = width
-            }
-            val lX = lViewW - mWheelBarWidthParam
-            // as far from both ends, short of the rounder corners
-            val lInset = mOutlineInsetPx + maxOf(mCornerPx, mBottomCornerPx) + mOutlinePx * 2f
-            // its halo as the touchpad's: lines ever wider and fainter, round at their ends
-            if (mGlowPx > 0f) {
-                lOutline.alpha = GLOW_ALPHA
-                lOutline.strokeCap = Paint.Cap.ROUND
-                for (lStep in GLOW_STEPS downTo 1) {
-                    lOutline.strokeWidth = mOutlinePx + mGlowPx * 2f * lStep / GLOW_STEPS
-                    canvas.drawLine(lX, lInset, lX, lViewH - lInset, lOutline)
-                }
-                lOutline.alpha = 255
-            }
-            lOutline.strokeWidth = mOutlinePx
-            canvas.drawLine(lX, lInset, lX, lViewH - lInset, lOutline)
-        } else {
-            lPaint.color = mMarkColor
-            lPaint.style = Paint.Style.FILL
-            canvas.drawRect(lViewW - mWheelBarWidthParam, 0f, lViewW - mWheelBarWidthParam + (4 * lDensity), lViewH, lPaint)
-        }
+        // the wheel area: a veil laid over the touchpad, not a line between two areas, as a finger
+        // that comes from the touchpad still moves the pointer there
+        lPaint.color = mVeilColor
+        canvas.drawPath(mVeilPath, lPaint)
 
         // wheel area text
-        lPaint.color = mMarkColor
+        lPaint.color = mWheelTextColor
         lPaint.textAlign = Paint.Align.LEFT
         val lText = context.getString(R.string.txt_mouse_wheel_area)
         val lBounds = mTextBounds
@@ -175,7 +174,7 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
         val lDetector = mGestureDetector ?: object : TouchpadGestureDetector() {
             override fun onMove(event: MotionEvent) {
                 if (mIsMouseWheel) {
-                    processMouseWheel(event)
+                    processMouseWheel(event.y)
                 } else {
                     processMouseMove(event)
                 }
@@ -192,7 +191,7 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
                     mPrevMoveY = NOT_SET
                 } else {
                     mIsMouseWheel = true
-                    mPrevWheelY = event.rawY
+                    mPrevWheelY = event.y
                 }
             }
 
@@ -218,6 +217,9 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
             reloadPreferences()
         }
 
+        if (onTwoFingers(event, lDetector)) {
+            return true
+        }
         lDetector.onTouchEvent(event)
         // what a click does here goes through the gesture detector; performClick() only tells
         // accessibility services (TalkBack) that the view was clicked
@@ -225,6 +227,54 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
             performClick()
         }
         return true
+    }
+
+    /**
+     * Two fingers, anywhere on the touchpad: a right click when tapped, and the wheel when there is
+     * no wheel area.
+     *
+     * @return whether the event is theirs, not the one finger's
+     */
+    private fun onTwoFingers(event: MotionEvent, detector: TouchpadGestureDetector): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> mTwoFingers.begin(event.x, event.y, event.eventTime)
+
+            MotionEvent.ACTION_POINTER_DOWN -> if (event.pointerCount == 2) {
+                mTwoFingers.secondDown(event.getX(0), event.getY(0), event.getX(1), event.getY(1), event.eventTime)
+                    ?.let {
+                        detector.cancel()
+                        mPrevWheelY = it
+                    }
+            } else {
+                mTwoFingers.thirdDown()
+            }
+
+            MotionEvent.ACTION_MOVE -> if (mTwoFingers.isActive && event.pointerCount == 2) {
+                mTwoFingers.move(event.getX(0), event.getY(0), event.getX(1), event.getY(1))
+                    ?.let { processMouseWheel(it) }
+            }
+
+            MotionEvent.ACTION_POINTER_UP -> {
+                mTwoFingers.fingerUp()
+                // the finger followed may now be another one: from where it is, without a jump
+                mPrevMoveX = NOT_SET
+                mPrevWheelY = event.getY(if (event.actionIndex == 0) 1 else 0)
+            }
+
+            MotionEvent.ACTION_UP -> {
+                val lWasTheirs = mTwoFingers.isActive
+                if (mTwoFingers.end(event.eventTime)) {
+                    fireTouchpadEvent(TouchpadEvent.STATE_TWO_FINGER_TAP)
+                }
+                return lWasTheirs
+            }
+
+            MotionEvent.ACTION_CANCEL -> {
+                mTwoFingers.cancel()
+                detector.cancel()
+            }
+        }
+        return mTwoFingers.isActive
     }
 
     override fun performClick(): Boolean = super.performClick()
@@ -272,9 +322,9 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
         }
     }
 
-    private fun processMouseWheel(event: MotionEvent) {
-        val lRawY = event.rawY
-        val lDistance = lRawY - mPrevWheelY
+    /** @param y where the wheel has come to: the finger in its area, or the middle of two */
+    private fun processMouseWheel(y: Float) {
+        val lDistance = y - mPrevWheelY
         if (lDistance.roundToInt() == 0) {
             return
         }
@@ -290,7 +340,7 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
 
         fireTouchpadEvent(TouchpadEvent.STATE_VERTICAL_WHEEL, wheelAmount = lStep)
 
-        mPrevWheelY = lRawY
+        mPrevWheelY = y
     }
 
     fun setOnTouchpadEventListener(listener: OnTouchpadEventListener?) {
@@ -315,7 +365,9 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
         mPointerSpeed = lPreferences.getString("pointer_speed", "2")?.toFloatOrNull()
             ?.takeIf { it > 0f } ?: DEFAULT_POINTER_SPEED
 
-        mWheelBarWidthParam = lPreferences.getString("wheel_bar_width", null)!!.toFloat() * lMetrics.density
+        mWheelBarWidthWanted = lPreferences.getString("wheel_bar_width", null)!!.toFloat() * lMetrics.density
+        applyWheelWidth()
+        mTwoFingers.turnsWheel = mWheelBarWidthWanted <= 0f
 
         mWheelDistanceParam = lPreferences.getString("wheel_distance", "0")!!.toInt().toFloat()
         mWheelAccelerationParam = lPreferences.getString("wheel_acceleration", "0")!!.toFloat()
@@ -324,6 +376,7 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
             it.doubleTapDelay = lPreferences.getString("control_dblclick_delay", "0")!!.toLong()
             it.longPressDelay = lPreferences.getString("control_hold_delay", "0")!!.toLong()
             it.motionlessDistance = lPreferences.getString("control_motionless_distance", "0")!!.toFloat()
+            mTwoFingers.motionlessDistance = it.motionlessDistance
         }
     }
 
@@ -335,16 +388,15 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
         }
     }
 
-    private companion object {
-        /** The halo of the wheel area's edge, as SkinShape's. */
-        const val GLOW_STEPS = 4
-        const val GLOW_ALPHA = 46
+    companion object {
+        /** The most the wheel area takes of the touchpad's width. */
+        const val MAX_WHEEL_SHARE = 1f / 3f
 
         /** No previous position: the first move only records where the finger is. */
-        const val NOT_SET = Int.MIN_VALUE.toFloat()
+        private const val NOT_SET = Int.MIN_VALUE.toFloat()
 
         /** Pointer pixels per millimetre of finger at gain 1, "Pointer speed" at 1 (default: 2). */
-        const val PIXELS_PER_MM = 9f
+        private const val PIXELS_PER_MM = 9f
 
         /**
          * Gain against the finger speed (mm/s), linearly interpolated between the points and
@@ -353,17 +405,17 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
          * relative moves itself, as for a real mouse; the high-speed part waits
          * for the server to say whether its OS does.
          */
-        val CURVE_SPEED = floatArrayOf(0f, 15f, 60f)
-        val CURVE_GAIN = floatArrayOf(0.35f, 0.5f, 1f)
+        private val CURVE_SPEED = floatArrayOf(0f, 15f, 60f)
+        private val CURVE_GAIN = floatArrayOf(0.35f, 0.5f, 1f)
 
         /** Weight of a new speed sample: keeps the finger's tremor out of the gain. */
-        const val SPEED_SMOOTHING = 0.5f
+        private const val SPEED_SMOOTHING = 0.5f
 
         /** Chosen on the phone (seen: 2.2 on a Honor 10): the settings give the same. */
-        const val DEFAULT_POINTER_SPEED = 2f
+        private const val DEFAULT_POINTER_SPEED = 2f
 
         /** The curve, linearly interpolated; constant past its last point. */
-        fun gain(speed: Float): Float {
+        private fun gain(speed: Float): Float {
             val lLast = CURVE_SPEED.size - 1
             if (speed >= CURVE_SPEED[lLast]) {
                 return CURVE_GAIN[lLast]
@@ -382,7 +434,7 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
          * wrong xdpi / ydpi: far from the density bucket (more than a third off), the bucket is
          * used instead.
          */
-        fun pixelsPerMm(dpi: Float, densityDpi: Int): Float {
+        private fun pixelsPerMm(dpi: Float, densityDpi: Int): Float {
             val lDpi = if (dpi <= 0f || abs(dpi - densityDpi) > densityDpi / 3f) densityDpi.toFloat() else dpi
             return lDpi / 25.4f
         }
