@@ -93,7 +93,8 @@ DRISS asks, in this order:
    <img src="images/macos-firewall.png" alt="The firewall: Allow" width="240">
 
 Its icon is in the **menu bar**: a double click opens its window. **Closing that window stops
-the server** (it asks first); open DRISS from *Applications* to start it again. It has no icon
+the server** (it asks first); open DRISS from *Applications* to start it again, its window
+shown. Started when you log in, DRISS stays in the menu bar, without its window. It has no icon
 in the Dock.
 
 ### What it sets up
@@ -182,8 +183,8 @@ In Terminal:
 java -jar ~/driss/driss.jar
 ```
 
-Its icon appears in the **menu bar**: a double click opens its window, which shows the address
-to type in the app. Closing that window stops the server.
+Its window shows the address to type in the app. Closing that window stops the server; its icon,
+in the **menu bar**, opens it again (a double click).
 
 ### 4. The Accessibility permission
 
@@ -241,6 +242,7 @@ cat > ~/Library/LaunchAgents/drissserver.plist <<EOF
         <string>$(/usr/libexec/java_home)/bin/java</string>
         <string>-jar</string>
         <string>$HOME/driss/driss.jar</string>
+        <string>--hidden</string>
     </array>
     <key>RunAtLoad</key>
     <true/>
@@ -250,7 +252,8 @@ EOF
 launchctl load ~/Library/LaunchAgents/drissserver.plist
 ```
 
-`launchctl load` starts it once; it starts at each login afterwards.
+`launchctl load` starts it once; it starts at each login afterwards, without its window
+(`--hidden`).
 
 Check: `grep -A2 ProgramArguments ~/Library/LaunchAgents/drissserver.plist` shows full paths,
 without `$`, such as

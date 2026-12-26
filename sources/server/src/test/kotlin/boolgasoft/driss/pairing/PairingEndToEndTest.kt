@@ -154,6 +154,32 @@ class PairingEndToEndTest {
     }
 
     @Test
+    fun aPhoneBackEndsTheSessionItLeftBehind() {
+        val lPhone = Phone()
+        // while pairing is open: it may stay connected
+        val lOtherSession = connect(Phone())
+        assertEquals(AuthenticationCommandResponse.STATUS_NOT_PAIRED, lOtherSession.authenticate())
+        pair(lPhone)
+        // never closed by the phone, as when the Wi-Fi is lost
+        val lLeft = connect(lPhone, mServerKey)
+        assertEquals(AuthenticationCommandResponse.STATUS_OK, lLeft.authenticate())
+        val lBack = connect(lPhone, mServerKey)
+        assertEquals(AuthenticationCommandResponse.STATUS_OK, lBack.authenticate())
+        lLeft.tls.socket.soTimeout = 5_000
+        // the end of the connection, not a time-out
+        val lEnd = runCatching { lLeft.tls.socket.inputStream.read() }
+        assertTrue(lEnd.getOrNull() == -1 || lEnd.exceptionOrNull().let { it != null && it !is java.net.SocketTimeoutException },
+            "the session left behind is closed: $lEnd")
+        // the new one goes on, another phone's too
+        assertEquals(PairingResultCommand.STATUS_PAIRED, lBack.tryCode(mScreen).status)
+        lOtherSession.tls.socket.soTimeout = 300
+        assertFailsWith<java.net.SocketTimeoutException> { lOtherSession.tls.socket.inputStream.read() }
+        lBack.close()
+        lLeft.close()
+        lOtherSession.close()
+    }
+
+    @Test
     fun aWrongCodeLeavesTwoTriesWithTheSameCode() {
         val lSession = connect(Phone())
         lSession.authenticate()

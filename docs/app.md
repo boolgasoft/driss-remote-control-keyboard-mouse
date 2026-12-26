@@ -33,7 +33,9 @@ still shows it). **Install** downloads the new APK and hands it to Android:
 **The servers come first** when the new app could no longer talk to one of your computers: the
 banner then names them, and offers only **View** (the release's page). Without a keyboard or a
 mouse on that computer, the phone could not even update its server: update the server first
-(on Windows and Linux, its window offers **Install**), and the banner then offers the app. Installed without the banner (another
+(on Windows and Linux, its window offers **Install**), and the banner then offers the app. A
+server updated since keeps its old version here until the app connects to it again. To install
+the app all the same: **Settings > About > Update**, then **Update anyway**. Installed without the banner (another
 way, an earlier download), the app may be too new for a computer: it says so on connecting.
 
 ## Add a computer

@@ -25,12 +25,14 @@ import com.sun.jna.win32.W32APIOptions;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * The active keyboard layout, as the system tells it. Read at each keystroke, BEFORE typing it; never while
@@ -69,6 +71,9 @@ public final class LayoutDetector {
          */
         final boolean modeUnknown;
 
+        /** GNOME: what told the layout, for the log only; or null. */
+        private String mOrigin;
+
         private Active(String pId, boolean pHangul, String pUnknownReason, String[] pXkbNames, boolean pImeModes,
                 boolean pModeUnknown) {
             id = pId;
@@ -95,6 +100,11 @@ public final class LayoutDetector {
             return new Active(null, false, pReason, null, false, false);
         }
 
+        Active from(String pOrigin) {
+            mOrigin = pOrigin;
+            return this;
+        }
+
         /**
          * The table's key: a layout, and its IME modes apart -- under ibus-hangul the layout
          * may be the latin one (fr+oss): the Korean IME in latin mode is then another
@@ -107,7 +117,8 @@ public final class LayoutDetector {
         String describe() {
             return (id == null) ? "unknown (" + unknownReason + ")"
                     : id + (hangul ? ", hangul mode" : modeUnknown ? ", Korean IME, mode not known yet (latin table)"
-                            : imeModes ? ", Korean IME in latin mode" : "");
+                            : imeModes ? ", Korean IME in latin mode" : "")
+                            + ((mOrigin == null) ? "" : " (" + mOrigin + ")");
         }
     }
 
@@ -183,17 +194,25 @@ public final class LayoutDetector {
 
     /** Runs a command and returns its first output line, or null. */
     private static String command(String... pArgs) {
+        List<String> lLines = commandLines(pArgs);
+        return lLines.isEmpty() ? null : lLines.get(0);
+    }
+
+    /** Runs a command and returns its output lines; none if it cannot run. */
+    private static List<String> commandLines(String... pArgs) {
         try {
             Process lProcess = new ProcessBuilder(pArgs).redirectErrorStream(true).start();
-            String lLine;
+            List<String> lLines = new ArrayList<>();
             try (BufferedReader lIn = new BufferedReader(
                     new InputStreamReader(lProcess.getInputStream(), StandardCharsets.UTF_8))) {
-                lLine = lIn.readLine();
+                for (String lLine; (lLine = lIn.readLine()) != null; ) {
+                    lLines.add(lLine);
+                }
             }
             lProcess.waitFor();
-            return lLine;
+            return lLines;
         } catch (Exception e) {
-            return null;
+            return List.of();
         }
     }
 
@@ -468,8 +487,8 @@ public final class LayoutDetector {
     }
 
     /**
-     * Under GNOME (X11 and Wayland): its input sources, the first of mru-sources being the
-     * active one -- watched by "gsettings monitor" while a client is connected. Elsewhere under
+     * Under GNOME (X11 and Wayland): its input sources, the active one chosen by GnomeSources
+     * -- watched by "gsettings monitor" while a client is connected. Elsewhere under
      * X11: _XKB_RULES_NAMES and the active XKB group. Wayland outside GNOME: unknown.
      *
      * Korean (IBus, ibus-hangul): the mode from the "InputMode" property on IBus's bus,
@@ -480,17 +499,21 @@ public final class LayoutDetector {
      */
     private static final class LinuxReader implements Reader {
 
-        private static final Pattern SOURCE = Pattern.compile("\\('([^']*)', '([^']*)'\\)");
+        private static final String GNOME_SCHEMA = "org.gnome.desktop.input-sources";
 
         private final boolean mGnome;
         private final boolean mWayland;
         private X11.Display mDisplay;
 
+        /** GNOME's settings while watched, as gsettings prints them; null: not watched. */
+        private volatile String mSources;
         private volatile String mMru;
+        /** GNOME without any source: the system's layout, read once per watch. */
+        private GnomeSources.Source mSystemSource;
         private volatile String mImeMode = "unknown";
         /** Outside GNOME: IBus's active engine (hangul, xkb:fr:oss:fra...), or null. */
         private volatile String mEngine;
-        private RelayedProcess mMruWatch;
+        private RelayedProcess mSourcesWatch;
         private RelayedProcess mImeWatch;
 
         LinuxReader() {
@@ -502,16 +525,12 @@ public final class LayoutDetector {
         @Override
         public synchronized void startWatching() {
             if (mGnome) {
-                mMru = command("gsettings", "get", "org.gnome.desktop.input-sources", "mru-sources");
-                mMruWatch = RelayedProcess.start("gnome-sources-monitor",
-                        "gsettings monitor org.gnome.desktop.input-sources mru-sources", pLine -> {
-                            int lColon = pLine.indexOf(':');
-                            String lNew = (lColon < 0) ? pLine : pLine.substring(lColon + 1).trim();
-                            if (!firstSource(lNew).equals(firstSource(mMru))) {
-                                mImeMode = "unknown";   // another engine: its mode comes next
-                            }
-                            mMru = lNew;
-                        });
+                mSystemSource = null;
+                mSources = gnomeSetting("sources");
+                mMru = gnomeSetting("mru-sources");
+                // the whole schema: both settings, one process
+                mSourcesWatch = RelayedProcess.start("gnome-sources-monitor",
+                        "gsettings monitor " + GNOME_SCHEMA, this::gnomeSettingChanged);
             }
             if (command("ibus", "version") != null) {
                 String lAddress = command("ibus", "address");
@@ -531,16 +550,70 @@ public final class LayoutDetector {
 
         @Override
         public synchronized void stopWatching() {
-            if (mMruWatch != null) {
-                mMruWatch.stop();
-                mMruWatch = null;
+            if (mSourcesWatch != null) {
+                mSourcesWatch.stop();
+                mSourcesWatch = null;
             }
+            // no longer watched: read again when asked
+            mSources = null;
+            mMru = null;
             if (mImeWatch != null) {
                 mImeWatch.stop();
                 mImeWatch = null;
             }
             mImeMode = "unknown";
             mEngine = null;
+        }
+
+        private static String gnomeSetting(String pKey) {
+            return command("gsettings", "get", GNOME_SCHEMA, pKey);
+        }
+
+        /** A line of "gsettings monitor": "mru-sources: [('xkb', 'fr+oss')]". */
+        private void gnomeSettingChanged(String pLine) {
+            int lColon = pLine.indexOf(':');
+            if (lColon < 0) {
+                return;
+            }
+            String lKey = pLine.substring(0, lColon).trim();
+            String lValue = pLine.substring(lColon + 1).trim();
+            GnomeSources.Source lBefore = GnomeSources.active(mSources, mMru);
+            if ("sources".equals(lKey)) {
+                mSources = lValue;
+            } else if ("mru-sources".equals(lKey)) {
+                mMru = lValue;
+            } else {
+                return;
+            }
+            GnomeSources.Source lAfter = GnomeSources.active(mSources, mMru);
+            if ((lBefore == null) || (lAfter == null) || !lBefore.getType().equals(lAfter.getType())
+                    || !lBefore.getName().equals(lAfter.getName())) {
+                mImeMode = "unknown";   // another engine: its mode comes next
+            }
+        }
+
+        /** The source GNOME types with, or null if nothing tells it. */
+        private GnomeSources.Source gnomeSource() {
+            // not watched (no client: the keyboard check): read now
+            boolean lWatched = (mSourcesWatch != null);
+            String lSources = lWatched ? mSources : gnomeSetting("sources");
+            String lMru = lWatched ? mMru : gnomeSetting("mru-sources");
+            GnomeSources.Source lSource = GnomeSources.active(lSources, lMru);
+            if ((lSource != null) || !GnomeSources.isList(lSources)) {
+                return lSource;
+            }
+            if (!lWatched || (mSystemSource == null)) {
+                mSystemSource = GnomeSources.system(commandLines("localectl", "status"), defaultKeyboard());
+            }
+            return mSystemSource;
+        }
+
+        private static List<String> defaultKeyboard() {
+            try {
+                return Files.readAllLines(Path.of("/etc/default/keyboard"));
+            } catch (Exception e) {
+                return List.of();   // not a Debian
+            }
         }
 
         /**
@@ -586,30 +659,26 @@ public final class LayoutDetector {
         public synchronized Active read() {
             String[] lX11 = x11Names();
             if (mGnome) {
-                String lMru = mMru;
-                if (lMru == null) {
-                    // not watched (no client: the keyboard check)
-                    lMru = command("gsettings", "get", "org.gnome.desktop.input-sources", "mru-sources");
+                GnomeSources.Source lSource = gnomeSource();
+                if (lSource == null) {
+                    return Active.unknown("neither GNOME's input sources nor the system's layout readable");
                 }
-                Matcher lFirst = SOURCE.matcher((lMru == null) ? "" : lMru);
-                if (!lFirst.find()) {
-                    return Active.unknown("GNOME input sources not readable");
-                }
-                String lType = lFirst.group(1);
-                String lName = lFirst.group(2);
+                String lType = lSource.getType();
+                String lName = lSource.getName();
                 String lRules = (lX11 != null) ? lX11[0] : "evdev";
                 String lModel = (lX11 != null) ? lX11[1] : "pc105";
                 if ("xkb".equals(lType)) {
                     int lPlus = lName.indexOf('+');
                     String lLayout = (lPlus < 0) ? lName : lName.substring(0, lPlus);
                     String lVariant = (lPlus < 0) ? "" : lName.substring(lPlus + 1);
-                    return Active.known(lName, false, new String[] {lRules, lModel, lLayout, lVariant, ""});
+                    return Active.known(lName, false, new String[] {lRules, lModel, lLayout, lVariant, ""})
+                            .from(lSource.getOrigin());
                 }
                 if ("ibus".equals(lType) && "hangul".equals(lName)) {
                     // the XKB layout GNOME sets under ibus-hangul: kr (seen, also as the
                     // active group). Over a French source, the digits row still
                     // gives & é " -- the physical keyboard too: a known limit, not read.
-                    return korean(lRules, lModel);
+                    return korean(lRules, lModel).from(lSource.getOrigin());
                 }
                 return Active.unknown("input method " + lType + ":" + lName);
             }
@@ -719,11 +788,6 @@ public final class LayoutDetector {
                     X11.INSTANCE.XCloseDisplay(lDisplay);
                 }
             }
-        }
-
-        private static String firstSource(String pMru) {
-            Matcher lFirst = SOURCE.matcher((pMru == null) ? "" : pMru);
-            return lFirst.find() ? lFirst.group(0) : "";
         }
 
         /** rules, model, layout, variant, options of the active XKB group, or null. */

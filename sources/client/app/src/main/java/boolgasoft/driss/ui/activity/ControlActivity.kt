@@ -81,6 +81,8 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
     private lateinit var mLeftLockableButton: LockableButton
     private lateinit var mMiddleLockableButton: LockableButton
     private lateinit var mRightLockableButton: LockableButton
+    /** Sends the signs of life while one of them is locked. */
+    private val mHeldSignHandler = Handler(Looper.getMainLooper())
 
     private val mKeyboard = FuncboardState()
     /** The setting's, read again on resume: the keyboard follows it at once. */
@@ -176,7 +178,7 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
             Funcboard(mKeyboard, letters = lSkin.letters, functions = lSkin.functions,
                 popup = lSkin.popup, cornerRadius = lSkin.cornerRadius,
                 keySpacing = lSkin.keySpacing, onVibrate = { App.vibrateKey(it) },
-                keyVibrationMs = mKeyVibrationMs.intValue)
+                keyVibrationMs = mKeyVibrationMs.intValue, letterShift = LETTER_SHIFT)
         }
         holdFirstDraw()
         setupDrissKeyboard()
@@ -514,13 +516,42 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
         App.setConnectionEvents(null)
         App.removeCommandReceiver(this)
         AppUpdateCheck.removeListener(mUpdateListener)
-        // the connection ends with the screen: what it asked no longer stands
+        // the connection ends with the screen: the server releases the buttons held, and what it
+        // asked no longer stands
+        unlockMouseButtons()
         mSecurityDialog?.dismiss()
         mSecurityDialog = null
     }
 
+    /** The mouse buttons shown up again, without a word to the server: it releases them itself. */
+    private fun unlockMouseButtons() {
+        mHeldSignHandler.removeCallbacksAndMessages(null)
+        for (lButton in listOf(mLeftLockableButton, mMiddleLockableButton, mRightLockableButton)) {
+            lButton.setUnlocked()
+            lButton.isPressed = false
+        }
+    }
+
+    override fun connectionLost() = unlockMouseButtons()
+
+    /**
+     * While a mouse button is locked, a move of (0, 0) now and then: the server takes silence for
+     * a lost connection, and releases the button (a connection cut by the Wi-Fi tells it nothing).
+     */
+    private fun giveHeldSigns() {
+        mHeldSignHandler.removeCallbacksAndMessages(null)
+        if (mLeftLockableButton.isLocked || mMiddleLockableButton.isLocked || mRightLockableButton.isLocked) {
+            App.sendCommandAsync(MouseMoveCommand(0, 0))
+            mHeldSignHandler.postDelayed(::giveHeldSigns, HELD_SIGN_MS)
+        }
+    }
+
     override fun receiveCommand(command: BaseCommand) {
         // Called from the connection thread.
+        if (command is AuthenticationCommandResponse) {
+            // a new connection (the last one lost, this screen still shown): nothing is held
+            runOnUiThread { unlockMouseButtons() }
+        }
         if (command is AuthenticationCommandResponse || command is CharsetCommand) {
             runOnUiThread { refreshServerCharset() }
         }
@@ -699,6 +730,15 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
         else -> MouseButtonCommand.BUTTON_LEFT
     }
 
+    /** Ctrl, Alt, Meta and Shift armed on the keyboard, as the protocol's flags. */
+    private fun armedModifiers(): Int = KeyCommands.protocolModifiers(mKeyboard.armedModifiers())
+
+    /** A click, or a double click, with the armed modifiers (Ctrl + click), released then. */
+    private fun sendClick(button: Byte, state: Byte) {
+        App.sendCommandAsync(MouseButtonCommand(button, state, armedModifiers()))
+        mKeyboard.consumeModifiers()
+    }
+
     override fun onTouchpadEvent(view: View, event: TouchpadEvent) {
         val lIsFromTouchpadArea = view === findViewById<View>(R.id.touchpadArea)
 
@@ -719,6 +759,7 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
                     return
                 }
                 App.sendCommandAsync(MouseButtonCommand(buttonCodeOf(view), MouseButtonCommand.STATE_DOWN))
+                giveHeldSigns()
                 App.vibrate()
             }
 
@@ -763,7 +804,7 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
                 } else {
                     MouseButtonCommand.STATE_CLICK
                 }
-                App.sendCommandAsync(MouseButtonCommand(buttonCodeOf(view), lMouseCmdCode))
+                sendClick(buttonCodeOf(view), lMouseCmdCode)
             }
 
             TouchpadEvent.STATE_TWO_FINGER_TAP -> {
@@ -771,7 +812,7 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
                 if (mLeftLockableButton.isPressed || mMiddleLockableButton.isPressed || mRightLockableButton.isPressed) {
                     return
                 }
-                App.sendCommandAsync(MouseButtonCommand(MouseButtonCommand.BUTTON_RIGHT, MouseButtonCommand.STATE_CLICK))
+                sendClick(MouseButtonCommand.BUTTON_RIGHT, MouseButtonCommand.STATE_CLICK)
                 App.vibrate()
             }
 
@@ -779,8 +820,11 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
                 if (!lIsFromTouchpadArea) {
                     return
                 }
-                App.sendCommandAsync(MouseWheelCommand(event.wheelAmount))
+                // Ctrl armed: it zooms, for the whole gesture
+                App.sendCommandAsync(MouseWheelCommand(event.wheelAmount, armedModifiers()))
             }
+
+            TouchpadEvent.STATE_WHEEL_END -> mKeyboard.consumeModifiers()
         }
     }
 
@@ -792,6 +836,12 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
         const val ADD_PHONE_MENU_ITEM_ID = 6
 
         const val PREF_KEYBOARD_LAYOUT = DrissSettings.KEYBOARD_LAYOUT
+
+        /** The keys' characters below the middle, for the sign in the corner to have more room. */
+        const val LETTER_SHIFT = 0.08f
+
+        /** Between two signs of life while a mouse button is locked; the server waits for three. */
+        const val HELD_SIGN_MS = 3_000L
 
         /** Android 17 (API 37). The names, as strings: they exist only from that API on. */
         const val ANDROID_17 = 37

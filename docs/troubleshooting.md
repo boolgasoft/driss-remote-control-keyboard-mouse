@@ -49,7 +49,8 @@ The app says **Cannot reach …**, or nothing happens.
      private (see [Installing on Windows](install-windows.md)). Typical sign: the server says
      *Listening*, and the app never connects. Another firewall (an antivirus suite) needs its
      own permission for `C:\Program Files\DRISS\DRISS.exe`;
-   - **Linux** with a firewall (ufw…): open the port, for example `sudo ufw allow 64788/tcp`;
+   - **Linux** with a firewall (ufw…): open the port, for example `sudo ufw allow 64788/tcp`
+     (the installer opens this port only: do it again if you changed the port);
    - **macOS**: if the firewall is on, allow incoming connections for DRISS (System Settings >
      Network > Firewall > Options…); for **java**, with the zip.
 6. **Android 17 and later**: the app needs access to the local network; a banner above the

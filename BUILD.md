@@ -159,6 +159,7 @@ lines do, and the pitfalls: [Installing on Linux](docs/install-linux.md).
 ## Release
 
 ```bash
+./gradlew updateCaCertificates   # the authorities the app brings to Android 6 and 7; commit the change
 ./gradlew packageAllRelease
 ```
 

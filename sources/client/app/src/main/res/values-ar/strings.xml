@@ -95,10 +95,14 @@
     <string name="text_update">تحديث</string>
     <string name="text_update_available">DRISS %1$s متاح.</string>
     <string name="text_update_servers_first">DRISS %1$s متاح. حدّث الخادم أولًا على: %2$s. وإلا فلن يتمكن هذا التطبيق من الاتصال به.</string>
+    <string name="text_update_anyway_title">التحديث إلى DRISS %1$s؟</string>
+    <string name="text_update_anyway_message">خوادم غير محدّثة عند آخر اتصال: %1$s. لن يتمكن هذا التطبيق بعد ذلك من الاتصال بالخوادم التي لم تُحدَّث.</string>
+    <string name="text_update_anyway">التحديث على أي حال</string>
     <string name="text_view">عرض</string>
     <string name="text_install">تثبيت</string>
     <string name="text_update_downloading">جارٍ تنزيل DRISS %1$s…</string>
     <string name="text_update_allow_install">اسمح لـ DRISS بتثبيت التطبيقات، ثم اضغط «تثبيت» مرة أخرى.</string>
+    <string name="text_update_allow_unknown">اسمح بالتطبيقات من مصادر غير معروفة، ثم اضغط «تثبيت» مرة أخرى.</string>
     <string name="text_update_failed">فشل التحديث: %1$s</string>
     <string name="text_update_installing">جارٍ تثبيت DRISS %1$s… سيُغلق التطبيق: افتحه من جديد بعد ذلك.</string>
     <string name="text_paired_server">تم الإقران مع «%1$s»\nالخادم %2$s (%3$s)\nمشفّر (%4$s)</string>

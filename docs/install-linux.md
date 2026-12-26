@@ -19,6 +19,7 @@ sudo sh DRISS-server-<version>-linux-<arch>.run
 ```
 
 It asks one question: start DRISS each time you log in. Then it starts DRISS in your session,
+and shows its window, which has the address to type in the app,
 from a terminal of the session as from `ssh`. When it has just given you access to
 `/dev/uinput`, DRISS has it at once, started by the installer, from the menu or with the
 session; your other programs, after the computer restarts (logging out is not enough while
@@ -37,9 +38,11 @@ No Java to install: DRISS brings its own.
   you in that group. Nothing is changed when you already have access, nor a rule already there.
   Before you install: [what this right means](#what-the-access-to-devuinput-means).
 - **The firewall**, only if one is active: the port 64788/tcp opened with `ufw` (Debian,
-  Ubuntu), or with `firewalld` (Fedora; not tried yet).
+  Ubuntu), or with `firewalld` (Fedora; not tried yet). Only that port: if you change it in the
+  server's window, open the new one yourself, `sudo ufw allow <port>/tcp`.
 - **The start with your session**, if you answered yes: `~/.config/autostart/driss.desktop`,
   which every desktop follows (GNOME, LXDE, XFCE…), so DRISS starts whichever you pick at login.
+  It starts then without its window (`--hidden`); opened from the applications' menu, it shows it.
   It replaces the start of a server installed from the zip.
   The start of a server installed earlier from the zip is replaced.
 - **The updates in one tap** (below): a folder `/var/lib/driss` and a systemd service,
@@ -181,8 +184,8 @@ Then restart the computer: `sudo reboot`.
 java -jar ~/driss/driss.jar
 ```
 
-Its icon appears in the notification area of the panel: a double click opens its window, which
-shows the address to type in the app. Closing that window stops the server.
+Its window shows the address to type in the app. Closing that window stops the server; its icon,
+in the notification area of the panel, opens it again (a double click).
 
 **GNOME has no notification area**: the server then runs without an icon. Its window opens from
 the app, once connected (menu ⋮ > Bring server to front).
@@ -192,7 +195,7 @@ the app, once connected (menu ⋮ > Bring server to front).
 On a computer without a keyboard, the server should start on its own.
 
 **Copy each block below whole, and paste it into a terminal**: the commands write the file
-themselves. Do not open the file in an editor to type or paste the lines into it: the terminal
+themselves (`--hidden`: started without its window). Do not open the file in an editor to type or paste the lines into it: the terminal
 replaces `$HOME` and `$(command -v java)` by full paths as it writes the file; the session that
 reads the file later does not, and then finds nothing to start.
 
@@ -203,13 +206,13 @@ folder is `LXDE-pi` on Raspberry Pi OS, `LXDE` elsewhere: set `d` accordingly.
 d=LXDE-pi        # Raspberry Pi OS; LXDE on Debian: d=LXDE
 mkdir -p ~/.config/lxsession/$d
 [ -f ~/.config/lxsession/$d/autostart ] || cp /etc/xdg/lxsession/$d/autostart ~/.config/lxsession/$d/
-echo "@$(command -v java) -jar $HOME/driss/driss.jar" >> ~/.config/lxsession/$d/autostart
+echo "@$(command -v java) -jar $HOME/driss/driss.jar --hidden" >> ~/.config/lxsession/$d/autostart
 ```
 
 Check: `tail -1 ~/.config/lxsession/$d/autostart` shows full paths, without `$`, such as
 
 ```
-@/usr/lib/jvm/java-17-openjdk-amd64/bin/java -jar /home/you/driss/driss.jar
+@/usr/lib/jvm/java-17-openjdk-amd64/bin/java -jar /home/you/driss/driss.jar --hidden
 ```
 
 The copy matters: a new, empty `autostart` file would replace the system one, and the panel and
@@ -223,7 +226,7 @@ cat > ~/.config/autostart/driss.desktop <<EOF
 [Desktop Entry]
 Type=Application
 Name=DRISS server
-Exec=$(command -v java) -jar $HOME/driss/driss.jar
+Exec=$(command -v java) -jar $HOME/driss/driss.jar --hidden
 X-GNOME-Autostart-enabled=true
 EOF
 ```
@@ -231,7 +234,7 @@ EOF
 Check: `grep Exec ~/.config/autostart/driss.desktop` shows full paths, without `$`, such as
 
 ```
-Exec=/usr/lib/jvm/java-17-openjdk-amd64/bin/java -jar /home/you/driss/driss.jar
+Exec=/usr/lib/jvm/java-17-openjdk-amd64/bin/java -jar /home/you/driss/driss.jar --hidden
 ```
 
 These commands write the **full path** of the `java` your terminal finds (`$(command -v java)`):

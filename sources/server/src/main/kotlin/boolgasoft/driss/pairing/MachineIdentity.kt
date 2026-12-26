@@ -2,7 +2,6 @@ package boolgasoft.driss.pairing
 
 import boolgasoft.driss.security.DrissTls
 import boolgasoft.driss.security.Fingerprint
-import boolgasoft.driss.security.KeyTrust
 import boolgasoft.driss.security.SingleKeyManager
 import boolgasoft.driss.tools.Environnment
 import org.bouncycastle.asn1.x500.X500Name
@@ -44,7 +43,7 @@ class MachineIdentity private constructor(
     val keyManager: SingleKeyManager get() = SingleKeyManager(mKey, arrayOf(mCertificate))
 
     /** The server's TLS: this key, and any phone's key accepted at the handshake (checked after). */
-    fun serverContext(): SSLContext = DrissTls.context(keyManager, KeyTrust(null))
+    fun serverContext(): SSLContext = DrissTls.context(keyManager, PhoneTrust)
 
     /** The server's own key, for the self test (a client on this computer). */
     val publicKey get() = mCertificate.publicKey
@@ -102,7 +101,7 @@ class MachineIdentity private constructor(
             val lPair = lGenerator.generateKeyPair()
             val lName = X500Name("CN=DRISS")
             val lNow = System.currentTimeMillis()
-            // the dates are ignored by both sides (KeyTrust): wide, for tools that read them
+            // the dates are ignored by both sides (KeyTrust, PhoneTrust): wide, for tools that read them
             val lHolder = JcaX509v3CertificateBuilder(lName, BigInteger(64, SecureRandom()),
                 Date(lNow - 86_400_000L), Date(lNow + 100L * 365 * 86_400_000L), lName, lPair.public)
                 .build(JcaContentSignerBuilder("SHA256withECDSA").build(lPair.private))

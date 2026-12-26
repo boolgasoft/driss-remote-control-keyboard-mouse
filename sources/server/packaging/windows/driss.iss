@@ -5,7 +5,9 @@
 ;    networks: no question at the first connection, and no rule for every Java program;
 ;  - creates the scheduled task "DRISS", which starts the server with the user's rights or as
 ;    administrator, as chosen (only a task starts a program elevated without a UAC prompt), at
-;    logon if asked; it is also how this installer starts the server again;
+;    logon if asked, without its window (--hidden); it is also how this installer starts the
+;    server again, then shows its window (--show), and how DRISS.exe started by hand gets the
+;    administrator's rights (ScheduledStart.kt);
 ;  - installs over an earlier version, closing the server first and starting it again before
 ;    the last page, never asking anything: DRISS may be the only keyboard and mouse of the
 ;    computer, and closing it would leave nobody to click;
@@ -18,6 +20,10 @@
 
 #ifndef AppVersion
   #error AppVersion is given by Gradle (/DAppVersion=…)
+#endif
+; The four numbers, protocols included, for the file's properties only
+#ifndef FullVersion
+  #error FullVersion is given by Gradle (/DFullVersion=…)
 #endif
 
 ; Created by the server and by DRISS.exe --update: same names in InstallerSignals.kt
@@ -37,7 +43,7 @@ AppPublisher=Boolgasoft
 AppPublisherURL=https://github.com/boolgasoft/driss-remote-control-keyboard-mouse
 AppSupportURL=https://github.com/boolgasoft/driss-remote-control-keyboard-mouse/issues
 AppUpdatesURL=https://github.com/boolgasoft/driss-remote-control-keyboard-mouse/releases
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#FullVersion}
 DefaultDirName={autopf}\DRISS
 DisableDirPage=yes
 DisableProgramGroupPage=yes
@@ -206,8 +212,12 @@ procedure StartServer();
 var
   Code: Integer;
 begin
-  if RunHiddenOk('schtasks.exe', '/Run /TN "{#TaskName}"') then
+  if RunHiddenOk('schtasks.exe', '/Run /TN "{#TaskName}"') then begin
+    { the task starts it hidden, as at logon: here somebody waits for it }
+    if not ExecAsOriginalUser(ExpandConstant('{app}\DRISS.exe'), '--show', '', SW_SHOWNORMAL, ewNoWait, Code) then
+      Log('window not shown: ' + SysErrorMessage(Code));
     Exit;
+  end;
   if not ExecAsOriginalUser(ExpandConstant('{app}\DRISS.exe'), '', '', SW_SHOWNORMAL, ewNoWait, Code) then
     Log('server not started: ' + SysErrorMessage(Code));
 end;
@@ -296,10 +306,10 @@ begin
     AddFirewallRule();
     { always there, to start the server at the level chosen; at logon only if asked }
     if WizardIsTaskSelected('logon\admin') then
-      CreateScheduledTask('{#TaskName}', 'DRISS server, as administrator', '', 'PT0S',
+      CreateScheduledTask('{#TaskName}', 'DRISS server, as administrator', '--hidden', 'PT0S',
         True, True)
     else
-      CreateScheduledTask('{#TaskName}', 'DRISS server', '', 'PT0S',
+      CreateScheduledTask('{#TaskName}', 'DRISS server', '--hidden', 'PT0S',
         WizardIsTaskSelected('logon\normal'), False);
     CreateScheduledTask('{#UpdateTaskName}', 'DRISS: installs an update of the server, signed by its authors',
       '--update', 'PT10M', False, True);

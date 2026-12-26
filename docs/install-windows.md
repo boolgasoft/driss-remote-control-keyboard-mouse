@@ -27,11 +27,19 @@ Change your mind later by running the installer again.
 The installer puts DRISS in `C:\Program Files\DRISS`, adds it to the Start menu, and allows it
 through **Windows Defender Firewall** on private networks. Your home network must be set as
 private (Settings > Network & internet > your connection > Private network). It then starts the
-server.
+server and shows its window, with the address to type in the app.
 
-The server's icon appears in the notification area (it may be hidden behind the ^ arrow): a
-double click opens its window, which shows the address to type in the app. Closing that window
-stops the server; the Start menu starts it again.
+The server's icon is in the notification area (it may be hidden behind the ^ arrow): a double
+click opens its window. Closing that window stops the server; the Start menu starts it again, and
+shows its window. Started when you log in, DRISS stays in the notification area, without its
+window.
+
+### Two DRISS.exe in the Task Manager
+
+This is normal: there is **one server, in two processes**. The first `DRISS.exe` only starts the
+second one and waits for it to end (hardly any memory, a couple of threads); the second one is the
+server. Both are the same file, `C:\Program Files\DRISS\DRISS.exe`: **one firewall rule covers
+them**, the installer's or, with another firewall, the one you make for that file.
 
 ### What the installer sets up
 
@@ -41,7 +49,9 @@ For those who want to know, or to check:
   change what is there, which matters as soon as the server runs as administrator;
 - the scheduled task **DRISS** (Task Scheduler, Windows key, type `Task Scheduler`): it starts
   the server with the rights chosen, at logon if asked. With *as administrator*, Windows starts
-  it without asking for a confirmation, which it would ask otherwise at each start;
+  it without asking for a confirmation, which it would ask otherwise at each start. DRISS opened
+  from the Start menu goes through this task too, to run as administrator; if you disable or
+  delete the task, DRISS opens with your usual rights;
 - the scheduled task **DRISS update**: it installs an update without asking for a confirmation,
   see section 2;
 - the firewall rule **DRISS**: `DRISS.exe` may receive connections (TCP, private and domain

@@ -104,10 +104,14 @@
     <string name="text_update">Update</string>
     <string name="text_update_available">DRISS %1$s is available.</string>
     <string name="text_update_servers_first">DRISS %1$s is available. First update the server on: %2$s. Otherwise, this app could no longer connect to it.</string>
+    <string name="text_update_anyway_title">Update to DRISS %1$s?</string>
+    <string name="text_update_anyway_message">Servers not up to date when last seen: %1$s. This app will no longer be able to connect to those that are not updated.</string>
+    <string name="text_update_anyway">Update anyway</string>
     <string name="text_view">View</string>
     <string name="text_install">Install</string>
     <string name="text_update_downloading">Downloading DRISS %1$s…</string>
     <string name="text_update_allow_install">Allow DRISS to install apps, then tap Install again.</string>
+    <string name="text_update_allow_unknown">Allow apps from unknown sources, then tap Install again.</string>
     <string name="text_update_failed">The update failed: %1$s</string>
     <string name="text_update_installing">Installing DRISS %1$s… The app will close: open it again afterwards.</string>
     <string name="text_paired_server">Paired with “%1$s”\nServer %2$s (%3$s)\nEncrypted (%4$s)</string>

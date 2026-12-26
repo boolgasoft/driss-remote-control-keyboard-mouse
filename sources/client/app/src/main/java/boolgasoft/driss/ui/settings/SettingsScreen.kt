@@ -1,9 +1,12 @@
 package boolgasoft.driss.ui.settings
 
 import boolgasoft.driss.ui.activity.LicensesActivity
+import boolgasoft.driss.release.AppUpdateAdvice
+import boolgasoft.driss.update.AppInstaller
 import boolgasoft.driss.update.AppUpdateCheck
 import boolgasoft.driss.update.actOnUpdate
 import boolgasoft.driss.update.openReleasePage
+import boolgasoft.driss.update.updateAnywayText
 import boolgasoft.driss.update.updateText
 import android.content.Intent
 import android.content.SharedPreferences
@@ -31,8 +34,10 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -44,6 +49,7 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.os.LocaleListCompat
 import boolgasoft.funcboard.LayoutCatalog
@@ -96,18 +102,56 @@ fun SettingsScreen(preferences: SharedPreferences) {
             App.VERSION.toString(), App.VERSION.protocolMax.toString(),
             App.VERSION.protocolMin.toString(), App.VERSION.protocolMax.toString()))
         val lContext = LocalContext.current
-        // a newer version, even when its banner was closed
-        val lAdvice = AppUpdateCheck.advice(App.connectionNames())
-        val lActivity = LocalActivity.current
-        updateText(lContext, lAdvice)?.let { lText ->
-            SettingRow(stringResource(R.string.text_update), lText, onClick = {
-                lActivity?.actOnUpdate(lAdvice) ?: lContext.openReleasePage(lAdvice)
-            })
-        }
+        UpdateRow()
         SettingRow(stringResource(R.string.text_open_source_licenses),
             stringResource(R.string.text_open_source_licenses_summary), onClick = {
                 lContext.startActivity(Intent(lContext, LicensesActivity::class.java))
             })
+    }
+}
+
+/**
+ * A newer version, even when its banner was closed. When servers should be updated first, the
+ * app can be installed anyway, here only, after a confirmation.
+ */
+@Composable
+private fun UpdateRow() {
+    val lContext = LocalContext.current
+    val lActivity = LocalActivity.current
+    var lConfirming by remember { mutableStateOf(false) }
+    // read again at each change: the download then the installation, a server just updated
+    var lAdvice by remember { mutableStateOf(AppUpdateCheck.advice(App.connectionNames()), neverEqualPolicy()) }
+    DisposableEffect(Unit) {
+        val lListener: () -> Unit = {
+            ContextCompat.getMainExecutor(lContext).execute { lAdvice = AppUpdateCheck.advice(App.connectionNames()) }
+        }
+        AppUpdateCheck.addListener(lListener)
+        onDispose { AppUpdateCheck.removeListener(lListener) }
+    }
+    val lShown = lAdvice
+    val lText = updateText(lContext, lShown) ?: return
+    SettingRow(stringResource(R.string.text_update), lText, onClick = {
+        if (lActivity != null && lShown is AppUpdateAdvice.ServersFirst && AppInstaller.canInstall(lShown.release)) {
+            lConfirming = !AppInstaller.isBusy()
+        } else {
+            lActivity?.actOnUpdate(lShown) ?: lContext.openReleasePage(lShown)
+        }
+    })
+    if (lConfirming && lActivity != null && lShown is AppUpdateAdvice.ServersFirst) {
+        AlertDialog(
+            onDismissRequest = { lConfirming = false },
+            title = { Text(stringResource(R.string.text_update_anyway_title, lShown.release.tag)) },
+            text = { Text(updateAnywayText(lContext, lShown)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    lConfirming = false
+                    AppInstaller.install(lActivity, lShown.release)
+                }) { Text(stringResource(R.string.text_update_anyway)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { lConfirming = false }) { Text(stringResource(R.string.text_cancel)) }
+            },
+        )
     }
 }
 

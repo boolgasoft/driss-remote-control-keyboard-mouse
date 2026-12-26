@@ -21,8 +21,11 @@ sealed class AppUpdateAdvice {
     /** The release can be installed. */
     class Offer(val release: Release) : AppUpdateAdvice()
 
-    /** [servers] (their names in the app's list) must be updated before the app. */
-    class ServersFirst(val release: Release, val servers: List<String>) : AppUpdateAdvice()
+    /**
+     * [servers] (their names in the app's list, sorted, and the last version seen of each) must
+     * be updated before the app.
+     */
+    class ServersFirst(val release: Release, val servers: Map<String, ProgramVersion>) : AppUpdateAdvice()
 
     companion object {
         /**
@@ -40,7 +43,7 @@ sealed class AppUpdateAdvice {
             }
             val lFirst = servers.filter { (_, lServer) ->
                 if (newApp != null) newApp.negotiate(lServer) == 0 else release.isNewerThan(lServer)
-            }.keys.sorted()
+            }.toList().sortedBy { (lName, _) -> lName }.toMap()
             return if (lFirst.isEmpty()) Offer(release) else ServersFirst(release, lFirst)
         }
     }

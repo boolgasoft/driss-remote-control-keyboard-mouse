@@ -18,4 +18,7 @@ interface ConnectionEvents {
      * user pair it again (App.forgetServerKey) or stop there.
      */
     fun serverKeyChanged(entry: ConnectPref)
+
+    /** The connection was lost, not closed on purpose: nothing is held on the computer any more. */
+    fun connectionLost()
 }

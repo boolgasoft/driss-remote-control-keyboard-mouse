@@ -37,7 +37,8 @@ on it. Arrows and backspace **repeat** while held.
 
 ## Shift, Ctrl, Alt, ⊞
 
-These keys are not held down: they apply to the **next** key.
+These keys are not held down: they apply to the **next** key, or to the next click
+([Ctrl + click](touchpad.md#ctrl--click-ctrl--wheel)).
 
 - **Tap** Ctrl, Alt or ⊞: it is **armed** (its colour changes, its label is underlined) for the
   next key only. To type **Ctrl + Alt + T**: Ctrl, Alt, then T.

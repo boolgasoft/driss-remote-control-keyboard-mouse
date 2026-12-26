@@ -263,7 +263,7 @@ write_autostart() {
 Type=Application
 Name=DRISS
 Comment=DRISS server
-Exec=$APP/start.sh
+Exec=$APP/start.sh --hidden
 Icon=$APP/lib/DRISS.png
 Terminal=false
 X-GNOME-Autostart-enabled=true
@@ -287,16 +287,22 @@ stop_servers() {
 
 # The variables of the graphical session of $user, one per line (DISPLAY=:0...), read from one
 # of its processes: the installer may run from a terminal of the session as well as from ssh.
+# From a process that knows its desktop, if there is one: without XDG_CURRENT_DESKTOP, the
+# server does not see that it runs under GNOME, and reads the wrong keyboard layout.
 session_environment() {
+    found=
     for pid in $(pgrep -u "$user"); do
         vars=$(tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null \
-            | grep -E '^(DISPLAY|XAUTHORITY|WAYLAND_DISPLAY|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS|LANG)=')
-        if printf '%s\n' "$vars" | grep -qE '^(DISPLAY|WAYLAND_DISPLAY)='; then
+            | grep -E '^(DISPLAY|XAUTHORITY|WAYLAND_DISPLAY|XDG_RUNTIME_DIR|XDG_CURRENT_DESKTOP|XDG_SESSION_TYPE|DBUS_SESSION_BUS_ADDRESS|LANG)=')
+        printf '%s\n' "$vars" | grep -qE '^(DISPLAY|WAYLAND_DISPLAY)=' || continue
+        if printf '%s\n' "$vars" | grep -q '^XDG_CURRENT_DESKTOP='; then
             printf '%s\n' "$vars"
             return 0
         fi
+        [ -n "$found" ] || found=$vars
     done
-    return 1
+    [ -n "$found" ] || return 1
+    printf '%s\n' "$found"
 }
 
 # Starts the server in the graphical session of $user, if there is one; false otherwise.

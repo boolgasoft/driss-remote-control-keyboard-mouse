@@ -135,6 +135,7 @@ object AppUpdateCheck {
     /** A release's file: GitHub sends it from another host, on the same scheme (followed). */
     private fun download(url: String): String {
         val lConnection = open(url)
+        ReleaseTls.prepare(App.getContext(), lConnection)
         try {
             val lCode = lConnection.responseCode
             if (lCode != HttpURLConnection.HTTP_OK) {

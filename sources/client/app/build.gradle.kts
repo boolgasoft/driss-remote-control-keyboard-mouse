@@ -1,3 +1,6 @@
+import java.net.URI
+import java.security.MessageDigest
+import java.security.cert.CertificateFactory
 import java.util.Properties
 
 plugins {
@@ -79,6 +82,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // no list of the dependencies added to the signing block: encrypted for Google alone, nobody
+    // else can read what it says. The licenses screen lists them for everyone.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
     buildFeatures {
         buildConfig = true
         compose = true
@@ -113,6 +122,35 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
+}
+
+/**
+ * The certificate authorities the app accepts besides those of an old Android (ReleaseTls):
+ * Mozilla's list, as curl publishes it, checked against the SHA-256 published next to it. The
+ * file is committed: a build never downloads it. To run before each release.
+ */
+tasks.register("updateCaCertificates") {
+    group = "all projects"
+    description = "Downloads Mozilla's list of certificate authorities into res/raw/cacert.pem."
+    val lFile = layout.projectDirectory.file("src/main/res/raw/cacert.pem").asFile
+    doLast {
+        fun download(aUrl: String): ByteArray = URI(aUrl).toURL().openStream().use { it.readBytes() }
+        val lList = download("https://curl.se/ca/cacert.pem")
+        val lExpected = download("https://curl.se/ca/cacert.pem.sha256").decodeToString().trim().substringBefore(' ')
+        val lSeen = MessageDigest.getInstance("SHA-256").digest(lList).joinToString("") { "%02x".format(it) }
+        if (lSeen != lExpected) {
+            throw GradleException("cacert.pem: SHA-256 $lSeen, $lExpected expected; nothing changed")
+        }
+        // the parser must read them all: a file cut or empty never replaces the one in place
+        val lCount = CertificateFactory.getInstance("X.509")
+            .generateCertificates(lList.inputStream()).size
+        if (lCount < 50) {
+            throw GradleException("cacert.pem: $lCount certificates only; nothing changed")
+        }
+        lFile.writeBytes(lList)
+        println("$lCount certificate authorities, " +
+            lList.decodeToString().lineSequence().first { "as of:" in it }.removePrefix("## "))
+    }
 }
 
 /** The repository's NOTICE, copied into the app's assets: Settings > About > Open source licenses. */

@@ -8,19 +8,32 @@ import androidx.core.net.toUri
 import boolgasoft.driss.App
 import boolgasoft.driss.R
 import boolgasoft.driss.release.AppUpdateAdvice
+import boolgasoft.driss.release.Release
 
 /** What to say of [advice], null when nothing (banner and Settings > About). */
 fun updateText(context: Context, advice: AppUpdateAdvice): String? = when (advice) {
-    is AppUpdateAdvice.Offer ->
-        when (AppInstaller.state) {
-            AppInstaller.State.DOWNLOADING -> context.getString(R.string.text_update_downloading, advice.release.tag)
-            AppInstaller.State.INSTALLING -> context.getString(R.string.text_update_installing, advice.release.tag)
-            AppInstaller.State.IDLE -> context.getString(R.string.text_update_available, advice.release.tag)
-        }
-    is AppUpdateAdvice.ServersFirst -> context.getString(R.string.text_update_servers_first,
-        advice.release.tag, advice.servers.joinToString(", "))
+    is AppUpdateAdvice.Offer -> progressText(context, advice.release)
+        ?: context.getString(R.string.text_update_available, advice.release.tag)
+    // installed anyway from the settings: its progress, as for an offer
+    is AppUpdateAdvice.ServersFirst -> progressText(context, advice.release)
+        ?: context.getString(R.string.text_update_servers_first,
+            advice.release.tag, advice.servers.keys.joinToString(", "))
     AppUpdateAdvice.None -> null
 }
+
+/** Where the installation of [release] is, null when none runs. */
+private fun progressText(context: Context, release: Release): String? = when (AppInstaller.state) {
+    AppInstaller.State.DOWNLOADING -> context.getString(R.string.text_update_downloading, release.tag)
+    AppInstaller.State.INSTALLING -> context.getString(R.string.text_update_installing, release.tag)
+    AppInstaller.State.IDLE -> null
+}
+
+/** What "update anyway" costs: the servers left behind, and the last version seen of each. */
+fun updateAnywayText(context: Context, advice: AppUpdateAdvice.ServersFirst): String =
+    context.getString(R.string.text_update_anyway_message,
+        advice.servers.entries.joinToString(", ") { (lName, lVersion) ->
+            "$lName (${lVersion.release}.${lVersion.build})"
+        })
 
 /** The release's page, in the browser: what changes, the app and the server. */
 fun Context.openReleasePage(advice: AppUpdateAdvice) {
@@ -29,10 +42,15 @@ fun Context.openReleasePage(advice: AppUpdateAdvice) {
         is AppUpdateAdvice.ServersFirst -> advice.release.pageUrl
         AppUpdateAdvice.None -> return
     }
+    openPage(lUrl)
+}
+
+/** [url] in the browser; shown when there is none. */
+fun Context.openPage(url: String) {
     try {
-        startActivity(Intent(Intent.ACTION_VIEW, lUrl.toUri()))
+        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
     } catch (e: ActivityNotFoundException) {
-        App.showToast(lUrl)
+        App.showToast(url)
     }
 }
 

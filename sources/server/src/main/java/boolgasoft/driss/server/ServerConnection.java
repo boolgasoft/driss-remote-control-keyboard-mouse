@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.ArrayList;
+import java.util.List;
 
 public class ServerConnection {
 
@@ -59,14 +60,15 @@ public class ServerConnection {
         
         new Thread(()  -> {
             try {
-                while (true) {
+                for (long lCount = 0; ; lCount++) {
                     
                     //"accept" method blocks until a connection is made
                     Socket lSocket = mServerSocket.accept();
 
                     // sorted on a thread of its own: a silent connection, or a slow TLS
                     // handshake, does not hold the next ones
-                    new Thread(() -> admit(lSocket), "connection").start();
+                    long lOrder = lCount;
+                    new Thread(() -> admit(lSocket, lOrder), "connection").start();
                 }
             } catch (IOException e) {
                 if (!mIsClosing) {
@@ -79,23 +81,41 @@ public class ServerConnection {
         }).start();
     }
     
-    /** The connection sorted, then its session started (TLS), or answered and closed. */
-    private void admit(Socket pSocket) {
+    /**
+     * The connection sorted, then its session started (TLS), or answered and closed. pOrder: its
+     * rank among the connections accepted.
+     */
+    private void admit(Socket pSocket, long pOrder) {
         ConnectionGate.Admitted lAdmitted = mGate.admit(pSocket);
         if (lAdmitted == null) {
             return;
         }
         ServerSession lSrvSess = new ServerSession(lAdmitted.getConnection(), mSecurity,
-                lAdmitted.getPhoneFingerprint());
+                lAdmitted.getPhoneFingerprint(), pOrder);
         // each client has its own session, on its own thread
         lSrvSess.startAsync();
+        List<ServerSession> lLeftBehind = new ArrayList<>();
         synchronized (mSessionList) {
             cleanDeadSessions();
+            // The app keeps one connection at a time: this phone (its key, proved by the
+            // handshake) left the earlier ones without closing them (Wi-Fi lost, app killed),
+            // and nothing else would end them. Earlier by rank: a slow handshake may end after
+            // the next connection's.
+            for (ServerSession lSession : mSessionList) {
+                if (lSession.getOrder() < pOrder
+                        && lSession.getPhoneFingerprint().equals(lSrvSess.getPhoneFingerprint())) {
+                    lLeftBehind.add(lSession);
+                }
+            }
             if (mIsClosing) {
                 lSrvSess.close();
             } else {
                 mSessionList.add(lSrvSess);
             }
+        }
+        for (ServerSession lSession : lLeftBehind) {
+            System.out.println("the phone is back: its previous session, never closed, ends");
+            lSession.close();
         }
     }
 

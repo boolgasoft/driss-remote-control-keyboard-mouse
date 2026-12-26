@@ -77,7 +77,7 @@ class ReleaseTest {
             mapOf("office" to ProgramVersion(2, 1, 6, 6), "living room" to ProgramVersion(2, 3, 7, 8),
                 "attic" to ProgramVersion(1, 9, 5, 6)))
         assertIs<AppUpdateAdvice.ServersFirst>(lAdvice)
-        assertEquals(listOf("attic", "office"), lAdvice.servers)
+        assertEquals(listOf("attic", "office"), lAdvice.servers.keys.toList())
     }
 
     @Test
@@ -85,7 +85,7 @@ class ReleaseTest {
         val lAdvice = AppUpdateAdvice.advise(mApp, mRelease, null,
             mapOf("office" to ProgramVersion(2, 1, 6, 6), "living room" to ProgramVersion(2, 3, 6, 6)))
         assertIs<AppUpdateAdvice.ServersFirst>(lAdvice)
-        assertEquals(listOf("office"), lAdvice.servers)
+        assertEquals(listOf("office"), lAdvice.servers.keys.toList())
         assertIs<AppUpdateAdvice.Offer>(AppUpdateAdvice.advise(mApp, mRelease, null, emptyMap()))
     }
 }

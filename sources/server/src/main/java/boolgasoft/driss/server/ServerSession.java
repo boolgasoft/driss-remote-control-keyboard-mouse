@@ -28,6 +28,7 @@ import java.io.IOException;
 import java.net.ProtocolException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 public class ServerSession {
@@ -37,6 +38,12 @@ public class ServerSession {
     private final ServerSecurity mSecurity;
     /** The phone's key, as the TLS handshake proved it. */
     private final String mPhoneFingerprint;
+    /** The rank of its connection among those the server accepted. */
+    private final long mOrder;
+    /** The mouse buttons this phone holds down: released when the session ends. */
+    private final HeldButtons mHeldButtons = new HeldButtons();
+    /** Looks for a phone gone silent with a button held, while the session lasts; or null. */
+    private ScheduledFuture<?> mHeldWatch;
     /** The phone's key is unknown and pairing is open: its pairing, until it is paired. */
     private PairingExchange mPairing;
     
@@ -61,18 +68,22 @@ public class ServerSession {
      * twice -- Windows changes it asynchronously. One thread for all sessions.
      */
     private static final long[] RECHECK_DELAYS_MS = {150, 600};
+    /** How often a session is asked whether its phone went silent with a mouse button held. */
+    private static final long HELD_CHECK_MS = 2_000;
     private static final ScheduledExecutorService sRecheck = Executors.newSingleThreadScheduledExecutor(pTask -> {
         Thread lThread = new Thread(pTask, "layout-recheck");
         lThread.setDaemon(true);
         return lThread;
     });
 
-    public ServerSession(CommandConnection commandConnection, ServerSecurity security, String phoneFingerprint) {
+    public ServerSession(CommandConnection commandConnection, ServerSecurity security, String phoneFingerprint,
+            long order) {
         mIsAuthenticated = false;
         mIsStarted = false;
         mCmdConn = commandConnection;
         mSecurity = security;
         mPhoneFingerprint = phoneFingerprint;
+        mOrder = order;
     }
     
     public void startAsync() {
@@ -90,7 +101,10 @@ public class ServerSession {
                     //"read" method blocks until input data is available
                     //or end of data is detected
                     lCommand = mCmdConn.read();
-                    
+                    if (lCommand == null) {
+                        break;   // the connection is closed, by either side
+                    }
+
                     //"executeCommand" is not asynchronous so it executes the
                     //commands in the correct order
                     if (!executeCommand(lCommand)) {
@@ -107,8 +121,13 @@ public class ServerSession {
                     System.out.println("connection lost: " + e);
                 }
             } finally {
+                if (mHeldWatch != null) {
+                    mHeldWatch.cancel(false);
+                }
                 this.close();
                 mIsStarted = false;
+                // again: a command could still be under way when another thread closed
+                releaseButtons();
                 if (mPairing != null) {
                     mPairing.close();
                 }
@@ -124,10 +143,15 @@ public class ServerSession {
         
         lSuccess = true;
         if (mIsAuthenticated) {
-            if (command instanceof MouseMoveCommand) {
-                App.getInputSimulator().mouseMove((MouseMoveCommand)command);
+            mHeldButtons.heard(command);
+            if (command instanceof MouseMoveCommand lMove) {
+                // no move at all: only the sign that the phone is still there (HeldButtons)
+                if ((lMove.getX() != 0) || (lMove.getY() != 0)) {
+                    App.getInputSimulator().mouseMove(lMove);
+                }
             } else if (command instanceof MouseButtonCommand) {
                 App.getInputSimulator().mouseButton((MouseButtonCommand)command);
+                mHeldButtons.track((MouseButtonCommand)command);
                 if (((MouseButtonCommand)command).getState() != MouseButtonCommand.STATE_DOWN) {
                     scheduleRecheck();
                 }
@@ -225,6 +249,8 @@ public class ServerSession {
     /** The phone is known (or has just paired): it drives the computer. */
     private void accepted() {
         mIsAuthenticated = true;
+        mHeldWatch = sRecheck.scheduleWithFixedDelay(this::checkHeldButtons, HELD_CHECK_MS, HELD_CHECK_MS,
+                TimeUnit.MILLISECONDS);
         if (App.getInputSimulator() != null) {
             // the active layout is watched while a client is connected
             App.getInputSimulator().clientConnected();
@@ -327,15 +353,44 @@ public class ServerSession {
         return mPhoneFingerprint;
     }
 
+    public long getOrder() {
+        return mOrder;
+    }
+
     public void close() {
         if (!mIsStarted) {
             return;
         }
         mClosing = true;
+        // here too, not only when the reading thread ends: the server may be quitting. First:
+        // closing may take a while when the phone no longer answers
+        releaseButtons();
         try {
             mCmdConn.close();
         } catch (Exception e) {
             //noop
+        }
+    }
+
+    /**
+     * The phone holds a mouse button and says nothing any more (Wi-Fi lost, battery empty): the
+     * connection counts as lost, and all goes back to normal.
+     */
+    private void checkHeldButtons() {
+        if (mIsStarted && !mClosing && mHeldButtons.isAbandoned()) {
+            System.out.println("the phone is silent with a mouse button held: its session ends");
+            // on a thread of its own: this one is shared by all the sessions
+            new Thread(this::close, "silent-session-close").start();
+        }
+    }
+
+    private void releaseButtons() {
+        if (App.getInputSimulator() == null) {
+            return;
+        }
+        for (MouseButtonCommand lRelease : mHeldButtons.releases()) {
+            System.out.println("session ended with a mouse button held: released");
+            App.getInputSimulator().mouseButton(lRelease);
         }
     }
     

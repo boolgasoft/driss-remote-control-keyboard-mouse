@@ -406,7 +406,8 @@ public class ServerParams extends JFrame {
         // at each activation (back from the log...): only when something changed, else the
         // window is left as it is -- laid out again, it flickered under LXDE
         boolean lWaits = App.waitsForAccessibility();
-        String lShown = lPort + " " + (lConn != null && lConn.isListening()) + " " + lAddresses + " " + lWaits;
+        String lShown = lPort + " " + (lConn != null && lConn.isListening()) + " " + lAddresses + " " + lWaits
+                + " " + App.isStarting();
         if (lShown.equals(mShown)) {
             return;
         }
@@ -414,6 +415,9 @@ public class ServerParams extends JFrame {
         mAccessibilityRow.setVisible(lWaits);
         if (lWaits) {
             setStatus(Texts.get("mac.waitingAccessibility"), "Driss.statusWarning");
+            mStatusLabel.setToolTipText(null);
+        } else if (App.isStarting()) {
+            setStatus(Texts.get("server.statusStarting"), "Driss.statusWarning");
             mStatusLabel.setToolTipText(null);
         } else if (lConn == null || !lConn.isListening()) {
             setStatus(Texts.format("server.statusPortFailed", lPort), "Driss.statusWarning");
@@ -588,8 +592,32 @@ public class ServerParams extends JFrame {
         }
         if (lNewPort != lPort) {
             preferences.putInt("port", lNewPort);
-            show(pOwner, new JOptionPane(Texts.get("server.portRestart"), JOptionPane.INFORMATION_MESSAGE),
-                    Texts.get("server.port"));
+            Object lMessage = Texts.get("server.portRestart");
+            if (lNewPort != CommandConnection.DEFAULT_PORT && ufwEnabled()) {
+                // the installer opened the default port only, and the server is not root: the
+                // command to type, in a field so that it can be copied
+                JTextField lCommand = new JTextField("sudo ufw allow " + lNewPort + "/tcp");
+                lCommand.setEditable(false);
+                lCommand.putClientProperty(LEFT_TO_RIGHT, Boolean.TRUE);
+                lMessage = new Object[] {lMessage, " ", Texts.get("server.portFirewall"), lCommand};
+            }
+            message(pOwner, lMessage, Texts.get("server.port"), JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+
+    /**
+     * Linux: ufw is on. Its status needs root, its configuration file does not. (Windows and
+     * macOS allow the program, whatever its port.)
+     */
+    private static boolean ufwEnabled() {
+        if (!boolgasoft.driss.update.ServerPackage.isLinux()) {
+            return false;
+        }
+        try {
+            return java.nio.file.Files.readAllLines(java.nio.file.Path.of("/etc/ufw/ufw.conf")).stream()
+                    .anyMatch(pLine -> pLine.trim().equalsIgnoreCase("ENABLED=yes"));
+        } catch (Exception e) {
+            return false;   // no ufw
         }
     }
 

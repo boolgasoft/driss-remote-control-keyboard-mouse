@@ -94,10 +94,14 @@
     <string name="text_update">Mise à jour</string>
     <string name="text_update_available">DRISS %1$s est disponible.</string>
     <string name="text_update_servers_first">DRISS %1$s est disponible. Mettez d\'abord à jour le serveur sur : %2$s. Sans quoi, cette application ne pourrait plus s\'y connecter.</string>
+    <string name="text_update_anyway_title">Passer à DRISS %1$s ?</string>
+    <string name="text_update_anyway_message">Serveurs pas à jour, d\'après la dernière connexion : %1$s. Cette application ne pourra plus se connecter à ceux qui ne sont pas mis à jour.</string>
+    <string name="text_update_anyway">Mettre à jour quand même</string>
     <string name="text_view">Voir</string>
     <string name="text_install">Installer</string>
     <string name="text_update_downloading">Téléchargement de DRISS %1$s…</string>
     <string name="text_update_allow_install">Autorisez DRISS à installer des applications, puis touchez à nouveau Installer.</string>
+    <string name="text_update_allow_unknown">Autorisez les applications de sources inconnues, puis touchez à nouveau Installer.</string>
     <string name="text_update_failed">La mise à jour a échoué : %1$s</string>
     <string name="text_update_installing">Installation de DRISS %1$s… L\'application va se fermer : rouvrez-la ensuite.</string>
     <string name="text_paired_server">Appairé avec « %1$s »\nServeur %2$s (%3$s)\nChiffré (%4$s)</string>

@@ -48,7 +48,7 @@ object UpdateCheck {
     }
 
     @Volatile
-    private var mListener: ((Release) -> Unit)? = null
+    private var mListener: ((Release, Boolean) -> Unit)? = null
 
     /** The newer release found last; null: none (yet). */
     @Volatile
@@ -68,9 +68,12 @@ object UpdateCheck {
         }
     }
 
-    /** At startup: now, then every 24 hours; [listener] hears of each newer release found. */
+    /**
+     * At startup: now, then every 24 hours; [listener] hears of each newer release found (true),
+     * and again (false) when the package of this system is added to it later, or withdrawn.
+     */
     @JvmStatic
-    fun start(listener: (Release) -> Unit) {
+    fun start(listener: (Release, Boolean) -> Unit) {
         mListener = listener
         mExecutor.scheduleWithFixedDelay(::checkNow, 0, 24, TimeUnit.HOURS)
     }
@@ -85,7 +88,10 @@ object UpdateCheck {
             found = lRelease
             if (lPrevious?.version != lRelease.version) {
                 println("update: version ${lRelease.version} available")
-                mListener?.invoke(lRelease)
+                mListener?.invoke(lRelease, true)
+            } else if (lPrevious.installable != lRelease.installable) {
+                println("update: version ${lRelease.version}, package ${if (lRelease.installable) "added" else "withdrawn"}")
+                mListener?.invoke(lRelease, false)
             }
         } catch (e: Exception) {
             // no network, GitHub unreachable or over its limit: asked again tomorrow

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Starts DRISS from the applications' menu and with the session: /opt/driss/start.sh
+# Starts DRISS from the applications' menu and with the session: /opt/driss/start.sh [--hidden]
+# (--hidden: without its window, with the session)
 #
 # A user just added to the group uinput gets it only in the programs started after a new
 # login; but systemd's manager of the user (systemd --user) lives as long as one of the user's
@@ -14,6 +15,6 @@ member() { getent group uinput | cut -d: -f4 | tr ',' '\n' | grep -qx "$(id -un)
 
 if [ -e /dev/uinput ] && [ ! -w /dev/uinput ] && ! has_group && member \
     && command -v sg >/dev/null 2>&1; then
-    exec sg uinput -c "exec $APP/bin/DRISS"
+    exec sg uinput -c "exec $APP/bin/DRISS $*"
 fi
-exec "$APP/bin/DRISS"
+exec "$APP/bin/DRISS" "$@"

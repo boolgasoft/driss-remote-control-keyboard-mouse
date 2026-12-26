@@ -15,6 +15,7 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.UnknownHostException
 
 /**
  * The app updates itself: it downloads the release's APK and hands it to Android's
@@ -23,7 +24,8 @@ import java.net.URL
  * (Android 12 and later), when it may let the update through without a question.
  *
  * Offered only when the new app can still talk to every server known (AppUpdateAdvice.Offer):
- * the phone may be a computer's only keyboard and mouse.
+ * the phone may be a computer's only keyboard and mouse. Otherwise only Settings > About
+ * installs it, once the user has confirmed.
  */
 object AppInstaller {
 
@@ -61,7 +63,8 @@ object AppInstaller {
     /**
      * Installs [release], from [activity] (the banner, Settings > About). First, if Android
      * needs it, the user allows DRISS to install apps; then the APK is downloaded in the
-     * background and handed over; AppUpdateCheck's listeners hear of each step.
+     * background and handed over; AppUpdateCheck's listeners hear of each step. A failed
+     * download opens the release's page in the browser.
      */
     fun install(activity: Activity, release: Release) {
         if (isBusy()) {
@@ -74,12 +77,27 @@ object AppInstaller {
                 "package:${activity.packageName}".toUri()))
             return
         }
+        // before: "unknown sources", for every app. Asked here too: Android's own "Install
+        // blocked" never answers when it is closed, and the update would stay "installing"
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O && !unknownSourcesAllowed(activity)) {
+            App.showToast(R.string.text_update_allow_unknown)
+            activity.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+            return
+        }
         val lAsset = release.asset(apkName(release)) ?: return
         val lContext = activity.applicationContext
         setState(State.DOWNLOADING)
         Thread({
             try {
-                val lApk = download(lContext, lAsset.url, apkName(release))
+                val lApk = try {
+                    download(lContext, lAsset.url, apkName(release))
+                } catch (e: IOException) {
+                    // the browser may manage it (its own certificates); useless without a network
+                    if (e !is UnknownHostException) {
+                        activity.runOnUiThread { activity.openPage(release.pageUrl) }
+                    }
+                    throw e
+                }
                 // until InstallResultReceiver hears from Android
                 setState(State.INSTALLING)
                 handOver(lContext, lApk)
@@ -91,6 +109,10 @@ object AppInstaller {
         }, "update install").start()
     }
 
+    @Suppress("DEPRECATION")   // the only way before Android 8
+    private fun unknownSourcesAllowed(context: Context): Boolean =
+        Settings.Secure.getInt(context.contentResolver, Settings.Secure.INSTALL_NON_MARKET_APPS, 0) == 1
+
     /** The APK, in the app's cache (update/), complete or not at all. */
     private fun download(context: Context, url: String, name: String): File {
         val lDir = File(context.cacheDir, "update")
@@ -100,6 +122,7 @@ object AppInstaller {
         val lPart = File(lDir, "$name.part")
         val lConnection = URL(url).openConnection() as HttpURLConnection
         try {
+            ReleaseTls.prepare(context, lConnection)
             lConnection.connectTimeout = TIMEOUT_MS
             lConnection.readTimeout = TIMEOUT_MS
             lConnection.setRequestProperty("User-Agent", "DRISS-app")

@@ -62,6 +62,9 @@ class LockableButton @JvmOverloads constructor(context: Context, attrs: Attribut
 
     private var mOnTouchpadEventListener: OnTouchpadEventListener? = null
     private var mIsLocked = false
+
+    /** Held down on the computer (long press). */
+    val isLocked: Boolean get() = mIsLocked
     private var mGestureDetector: TouchpadGestureDetector? = null
 
     /** Padlock shown while the button is locked: the colour never carries it alone. */

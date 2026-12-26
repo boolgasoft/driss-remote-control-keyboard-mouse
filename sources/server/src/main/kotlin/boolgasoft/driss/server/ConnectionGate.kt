@@ -37,6 +37,9 @@ class ConnectionGate(private val security: ServerSecurity, private val platform:
     fun admit(socket: Socket): Admitted? {
         val lAddress = socket.inetAddress.hostAddress
         try {
+            // a phone gone without closing, and never back: the system finds out in the end (its
+            // own delay, two hours by default), and the session ends
+            socket.keepAlive = true
             socket.soTimeout = FIRST_BYTE_MS
             val lInput = socket.getInputStream()
             when (val lFirst = lInput.read()) {

@@ -341,6 +341,9 @@ public class InputSimulator {
         pressModifiers(lModifiers, true);
         try {
             mouseButtonAlone(pCommand);
+            if (lModifiers != 0 && mUInputRobot != null) {
+                pauseBeforeModifierRelease();
+            }
         } finally {
             pressModifiers(lModifiers, false);
         }
@@ -377,6 +380,22 @@ public class InputSimulator {
     private static void pauseAfterModifier() {
         try {
             Thread.sleep(16);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /**
+     * Linux: how long the modifiers stay down after a click. libinput's button debouncing (see
+     * DOUBLE_CLICK_GAP_MS) holds back the release of a very short press, up to 25 ms: a
+     * modifier released at once came up before the button, and the applications that look at
+     * it when the button comes up saw a plain click.
+     */
+    private static final int MODIFIER_AFTER_CLICK_MS = 50;
+
+    private static void pauseBeforeModifierRelease() {
+        try {
+            Thread.sleep(MODIFIER_AFTER_CLICK_MS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }

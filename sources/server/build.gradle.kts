@@ -185,6 +185,10 @@ val thirdPartyNotice by tasks.registering {
 val publicVersion = listOf("release", "build")
     .joinToString(".") { providers.gradleProperty("driss.$it").get() }
 
+/** The whole version ("2.4.7.7"), for the properties of the Windows files: they hold four numbers. */
+val fullVersion = listOf("release", "build", "protocolMin", "protocolMax")
+    .joinToString(".") { providers.gradleProperty("driss.$it").get() }
+
 private val osName = System.getProperty("os.name").lowercase()
 private val onWindows = osName.startsWith("windows")
 private val onMac = osName.startsWith("mac")
@@ -218,7 +222,9 @@ val appImage by tasks.registering(Exec::class) {
         else -> file("packaging/linux/driss.png")
     }
     inputs.dir(lInput)
-    inputs.property("version", publicVersion)
+    // macOS takes three numbers at most, Linux shows none
+    val lVersion = if (onWindows) fullVersion else publicVersion
+    inputs.property("version", lVersion)
     lIcon?.let { inputs.file(it) }
     outputs.dir(lDest)
     doFirst {
@@ -229,7 +235,7 @@ val appImage by tasks.registering(Exec::class) {
     args(
         "--type", "app-image",
         "--name", "DRISS",
-        "--app-version", publicVersion,
+        "--app-version", lVersion,
         "--vendor", "Boolgasoft",
         "--description", "DRISS server",
         "--input", lInput.get().asFile.path,
@@ -295,6 +301,7 @@ val windowsInstaller by tasks.registering(Exec::class) {
     args(
         "/Q",
         "/DAppVersion=$publicVersion",
+        "/DFullVersion=$fullVersion",
         "/DAppImage=${lImage.get().asFile.path}",
         "/DLicenseFile=${lLicense.path}",
         "/DNoticeFile=${lNoticeRoot.path}",

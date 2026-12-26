@@ -1,5 +1,6 @@
 package boolgasoft.driss.tools
 
+import boolgasoft.driss.App
 import com.sun.jna.Library
 import com.sun.jna.Native
 import com.sun.jna.NativeLibrary
@@ -86,7 +87,7 @@ object MacSetup {
 
     /**
      * At each launch of the app: the question, once (preference [asked]); and our LaunchAgent
-     * pointed at this app again, if it moved since.
+     * written again if it differs: the app moved since, or an earlier version wrote it.
      */
     @JvmStatic
     fun atLaunch(asked: () -> Boolean, ask: () -> Boolean) {
@@ -110,6 +111,7 @@ object MacSetup {
             |    <key>ProgramArguments</key>
             |    <array>
             |        <string>${xml(launcher)}</string>
+            |        <string>${App.HIDDEN}</string>
             |    </array>
             |    <key>RunAtLoad</key>
             |    <true/>

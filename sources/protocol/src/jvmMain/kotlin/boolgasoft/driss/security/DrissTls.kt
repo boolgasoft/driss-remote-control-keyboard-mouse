@@ -1,7 +1,10 @@
 package boolgasoft.driss.security
 
+import java.io.EOFException
+import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketException
 import java.security.MessageDigest
 import java.security.PrivateKey
 import java.security.PublicKey
@@ -12,7 +15,7 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLEngine
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.X509ExtendedKeyManager
-import javax.net.ssl.X509ExtendedTrustManager
+import javax.net.ssl.X509TrustManager
 
 /**
  * The TLS of DRISS, the same on both sides (server, Android): TLS 1.3 when both have it, else
@@ -42,7 +45,7 @@ object DrissTls {
 
     /** A context presenting [keys] and checking the other side with [trust]. */
     @JvmStatic
-    fun context(keys: X509ExtendedKeyManager, trust: X509ExtendedTrustManager): SSLContext =
+    fun context(keys: X509ExtendedKeyManager, trust: X509TrustManager): SSLContext =
         SSLContext.getInstance("TLS").apply { init(arrayOf(keys), arrayOf(trust), SecureRandom()) }
 
     /**
@@ -139,8 +142,11 @@ class SingleKeyManager(
  * The certificate's dates are not checked, on purpose: no authority signs them, and the
  * certificate Android makes for a Keystore key has an end date that would one day lock a paired
  * phone out. The handshake itself proves that the other side holds the private key.
+ *
+ * An X509TrustManager, not the extended one, which Android 6 does not have (API 24): the app
+ * could not connect there. The server wraps it in an extended one (PhoneTrust).
  */
-class KeyTrust(private val expected: String?) : X509ExtendedTrustManager() {
+class KeyTrust(private val expected: String?) : X509TrustManager {
 
     private fun check(chain: Array<out X509Certificate>?) {
         if (chain.isNullOrEmpty()) {
@@ -156,15 +162,17 @@ class KeyTrust(private val expected: String?) : X509ExtendedTrustManager() {
 
     override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = check(chain)
     override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) = check(chain)
-    override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?, socket: Socket?) = check(chain)
-    override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?, socket: Socket?) = check(chain)
-    override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?, engine: SSLEngine?) = check(chain)
-    override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?, engine: SSLEngine?) = check(chain)
     override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
 }
 
 /** The other side presented another key than the one kept at pairing. */
 class UnexpectedKeyException(val fingerprint: String) : CertificateException("Unexpected key $fingerprint")
+
+/**
+ * The computer answered, then hung up during the handshake: a server before 2.4, which takes
+ * TLS for a bad command, or the network lost just then.
+ */
+class HandshakeCutException(cause: IOException) : IOException("Connection cut during the TLS handshake", cause)
 
 /** A TLS connection to a DRISS server, its handshake done. */
 class TlsConnection(
@@ -181,7 +189,7 @@ class TlsConnection(
          * Connects to [host]:[port] presenting [keys] (the phone's key) and expecting the
          * server's key [serverKey] (null: any, for pairing). An unexpected key fails the
          * handshake with an SSLHandshakeException whose cause chain holds an
-         * UnexpectedKeyException.
+         * UnexpectedKeyException; a computer that hangs up, with a [HandshakeCutException].
          */
         @JvmStatic
         fun connect(host: String, port: Int, keys: SingleKeyManager, clientKey: PublicKey, serverKey: String?,
@@ -193,7 +201,13 @@ class TlsConnection(
                 val lSocket = lContext.socketFactory.createSocket(lPlain, host, port, true) as SSLSocket
                 DrissTls.configure(lSocket)
                 lSocket.soTimeout = HANDSHAKE_TIMEOUT_MS
-                lSocket.startHandshake()
+                try {
+                    lSocket.startHandshake()
+                } catch (e: SocketException) {
+                    throw HandshakeCutException(e)
+                } catch (e: EOFException) {
+                    throw HandshakeCutException(e)
+                }
                 lSocket.soTimeout = 0
                 return TlsConnection(lSocket, Fingerprint.bytes(DrissTls.peerKey(lSocket)), Fingerprint.bytes(clientKey))
             } catch (e: Exception) {

@@ -24,6 +24,21 @@ public class App {
     public static final ProgramVersion VERSION = new ProgramVersion(BuildVersion.RELEASE, BuildVersion.BUILD,
             BuildVersion.PROTOCOL_MIN, BuildVersion.PROTOCOL_MAX);
 
+    /**
+     * Started without anybody asking for it (with the session): no window. Every other start
+     * shows it, a launch by hand, the end of an installation or of an update.
+     */
+    public static final String HIDDEN = "--hidden";
+    /** Windows, the installer: shows the window of the server it has just started, then ends. */
+    private static final String SHOW = "--show";
+    /** How long the installer's server has to start. */
+    private static final long SHOW_WAIT_MS = 30_000;
+
+    /** The window to show once the port has been tried (startDone). */
+    private static boolean mShowAtStart;
+    /** Until the port has been tried: the window, if asked for before, says so. */
+    private static volatile boolean mStarting = true;
+
     private static Preferences mPreferences;
     private static AppTrayIcon mTrayIcon;
     private static InputSimulator mInpuSimulator;
@@ -38,9 +53,12 @@ public class App {
         //noop
     }
     
-    private static void init() throws AWTException, IOException {
+    private static void init(boolean pHidden) throws AWTException, IOException {
         System.out.println(getLongName() + " " + VERSION.describe());
         mPreferences = Preferences.userNodeForPackage(App.class);
+        mShowAtStart = !pHidden;
+        boolgasoft.driss.tools.LinuxSetup.atLaunch();
+        boolgasoft.driss.tools.ScheduledStart.logMissingTasks();
         // what the last update did, refused or installed, in this log too
         boolgasoft.driss.update.UpdateLog.copyNewLines();
 
@@ -60,6 +78,14 @@ public class App {
                 });
         mWaitsForAccessibility = boolgasoft.driss.tools.MacSetup.waitsForAccessibility();
         mMenuFrame = new ServerParams();
+        // launched again: macOS reopens the running DRISS.app instead of starting another;
+        // elsewhere the second process asks this one (SingleInstance)
+        if (java.awt.Desktop.isDesktopSupported()
+                && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.APP_EVENT_REOPENED)) {
+            java.awt.Desktop.getDesktop().addAppEventListener(
+                    (java.awt.desktop.AppReopenedListener) pEvent -> showMenu());
+        }
+        SingleInstance.listenForShow(App::showMenu);
 
         try {
             mTrayIcon = new AppTrayIcon();
@@ -91,16 +117,20 @@ public class App {
                 }
             });
             once(3000, lAsk);   // never activated: asked anyway
+            mShowAtStart = false;
+            mStarting = false;
             showMenu();
         } else {
             startListening();
+            startDone();
         }
 
-        // a newer version: in the window, and once in a notification of the icon
-        boolgasoft.driss.update.UpdateCheck.start(pRelease -> {
+        // a newer version: in the window, and once in a notification of the icon (not again when
+        // its package comes later)
+        boolgasoft.driss.update.UpdateCheck.start((pRelease, pNewVersion) -> {
             javax.swing.SwingUtilities.invokeLater(() -> {
                 mMenuFrame.showUpdate(pRelease);
-                if (mTrayIcon != null) {
+                if (pNewVersion && mTrayIcon != null) {
                     mTrayIcon.notifyUpdate(pRelease.getVersion());
                 }
             });
@@ -108,6 +138,26 @@ public class App {
         });
     }
     
+    /**
+     * The port opened, or not: the window already shown (a launch by hand, through the scheduled
+     * task) says it now; else it is shown, unless the server was started hidden. Before a
+     * warning, which stays above it.
+     */
+    private static void startDone() {
+        mStarting = false;
+        if (mShowAtStart) {
+            mShowAtStart = false;
+            showMenu();
+        } else {
+            javax.swing.SwingUtilities.invokeLater(() -> mMenuFrame.refresh());
+        }
+    }
+
+    /** The port has not been tried yet. */
+    public static boolean isStarting() {
+        return mStarting;
+    }
+
     /** Opens the port. On the event thread once the server runs (accessibilityGiven). */
     private static void startListening() {
         boolgasoft.driss.pairing.ServerSecurity lSecurity;
@@ -118,6 +168,7 @@ public class App {
                     new boolgasoft.driss.ui.PairingCodeDialog());
         } catch (Exception e) {
             e.printStackTrace();
+            startDone();
             StartupWarning.show(Texts.format("server.keyFailed", lFolder, e));
             return;
         }
@@ -129,6 +180,7 @@ public class App {
         } catch (IOException e) {
             e.printStackTrace();
             // the window says it too, but it may not be opened: no silent server
+            startDone();
             StartupWarning.show(Texts.format("server.portFailed", mServerConn.getListeningPort()));
         }
     }
@@ -172,6 +224,13 @@ public class App {
             return;
         }
         mMenuFrame.refresh();
+        boolean lLinux = boolgasoft.driss.tools.Environnment.getOsFamily() == boolgasoft.driss.tools.Environnment.OsFamily.LINUX;
+        if (lLinux && !mMenuFrame.isVisible()) {
+            // X11: hidden while minimized ("Hide" in the title bar), the window stayed minimized
+            // for Java, and came back so, unseen, whatever asked it. Its native window let go,
+            // a new one is made, in the normal state.
+            mMenuFrame.dispose();
+        }
         mMenuFrame.setState(Frame.NORMAL);
         mMenuFrame.setVisible(true);
         // macOS: an app of the menu bar (LSUIElement) is never the active app by itself, and
@@ -182,6 +241,10 @@ public class App {
         }
         mMenuFrame.toFront();
         mMenuFrame.requestFocus();
+        // Linux: GNOME keeps the window behind otherwise; once it is mapped
+        if (lLinux) {
+            once(150, () -> boolgasoft.driss.tools.X11Activation.activate(mMenuFrame));
+        }
     }
 
     public static void hideMenu() {
@@ -264,6 +327,10 @@ public class App {
         if (args.length == 1 && args[0].equals("--reset-pairings")) {
             System.exit(boolgasoft.driss.pairing.ResetPairings.run());
         }
+        if (args.length == 1 && args[0].equals(SHOW)) {
+            System.exit(SingleInstance.showExisting(SHOW_WAIT_MS) ? 0 : 1);
+        }
+        boolean lHidden = java.util.Arrays.asList(args).contains(HIDDEN);
         // macOS: started by the version this one replaced, which may still hold the lock
         if (args.length == 2 && args[0].equals(boolgasoft.driss.update.MacUpdate.AFTER_UPDATE)) {
             boolgasoft.driss.update.MacUpdate.afterUpdate(args[1]);
@@ -284,9 +351,16 @@ public class App {
         // macOS, DRISS.app: the server of the zip, started with the session, stopped first (it
         // holds the same lock), and its LaunchAgent removed
         boolean lOldServer = boolgasoft.driss.tools.MacSetup.removeOldServer();
+        // Windows, launched by hand: the task of the installer gives it the rights chosen there.
+        // Never with --hidden: that is the task itself.
+        if (!lHidden && !SingleInstance.isRunning() && boolgasoft.driss.tools.ScheduledStart.startElevated()) {
+            System.exit(0);
+        }
         boolean lAlone = SingleInstance.acquire();
-        // the server just stopped may hold the lock a moment more
-        for (int i = 0; !lAlone && lOldServer && i < 20; i++) {
+        // the server just stopped may hold the lock a moment more; and a launch by hand holds it
+        // the time of a look (isRunning), which must not stop the server the task starts
+        int lTries = lOldServer ? 20 : lHidden ? 4 : 0;
+        for (int i = 0; !lAlone && i < lTries; i++) {
             try {
                 Thread.sleep(250);
             } catch (InterruptedException e) {
@@ -294,7 +368,15 @@ public class App {
             }
             lAlone = SingleInstance.acquire();
         }
+        if (!lAlone && lHidden) {
+            // nobody asked for a window
+            System.exit(0);
+        }
         if (!lAlone) {
+            // launched again: the way back to its window, without an icon too (GNOME)
+            if (SingleInstance.showExisting()) {
+                System.exit(0);
+            }
             ServerParams.installLook();
             Texts.installDefaults();
             StartupWarning.show(Texts.get("server.alreadyRunning"), 10_000);
@@ -305,7 +387,7 @@ public class App {
         LogFile.install();
 
         try {
-            App.init();
+            App.init(lHidden);
         } catch (Exception e) {
             e.printStackTrace();
             System.exit(0);

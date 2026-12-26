@@ -4,7 +4,9 @@ The server runs on the computer you drive, in the notification area (the menu ba
 **double click on its icon** opens its window; under GNOME, which has no notification area, the
 window opens from the app (**menu ⋮ > Bring server to front**).
 
-**Closing the window stops the server** (it asks first).
+**Closing the window stops the server** (it asks first). Opened by hand, just installed or just
+updated, the server shows its window; started with the session, it does not. Opening DRISS again
+while it runs shows its window.
 
 **A new device** connecting for the first time: the server shows a code, by itself, above the
 other windows; type it on the device (see [Security](security.md)). The server's windows all

@@ -13,5 +13,7 @@ class TouchpadEvent(val state: Int, val moveX: Int, val moveY: Int, val wheelAmo
         const val STATE_VERTICAL_WHEEL = 7
         /** Two fingers tapped together: a right click. */
         const val STATE_TWO_FINGER_TAP = 8
+        /** The wheel turned, and the last finger lifts. */
+        const val STATE_WHEEL_END = 9
     }
 }

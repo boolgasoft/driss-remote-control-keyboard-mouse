@@ -36,6 +36,7 @@ import boolgasoft.driss.protocol.ProgramVersion
 import boolgasoft.driss.protocol.SocketTransport
 import boolgasoft.driss.pref.ConnectPref
 import boolgasoft.driss.security.Fingerprint
+import boolgasoft.driss.security.HandshakeCutException
 import boolgasoft.driss.security.PairingSrp
 import boolgasoft.driss.security.PhoneKey
 import boolgasoft.driss.security.TlsConnection
@@ -171,6 +172,8 @@ class App : Application() {
 
         fun getPreferences(): SharedPreferences = sPreferences
 
+        fun getContext(): Context = sInstance
+
         /** Debuggable builds only: the address asked for a newer version, when not GitHub's (trials). */
         fun updateApi(): String? =
             if ((sInstance.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0)
@@ -224,6 +227,8 @@ class App : Application() {
 
         private fun connectToServerAndDispatchReceivedCommands() {
             var lConnection: CommandConnection? = null
+            // the last attempt: the computer answered, then hung up
+            var lCut = false
 
             // A single failure (the Wi-Fi waking up) must not leave the app disconnected until the
             // next return to it: a few attempts, and a word only when they have all failed.
@@ -252,6 +257,7 @@ class App : Application() {
                     tlsFailed(lConnPref, e)
                     return
                 } catch (e: IOException) {
+                    lCut = e is HandshakeCutException
                     debug(e)
                 } catch (e: java.security.GeneralSecurityException) {
                     // the phone's key (Keystore)
@@ -281,6 +287,11 @@ class App : Application() {
                             lGaveUp = true
                         }
                     }
+                }
+                if (lGaveUp && lCut) {
+                    // each time or so: most likely a server from before the encryption
+                    showToast(R.string.text_server_tls_failed)
+                    return
                 }
                 if (lGaveUp) {
                     // nothing answered: the computer off, the server stopped, the wrong address
@@ -320,6 +331,7 @@ class App : Application() {
                 if (isCurrentConnection(lCurrent)) {
                     sCommandsToSend.clear()
                     closeCommandConnectionAsync()
+                    sToastHandler.post { sEvents?.connectionLost() }
                 }
             }
         }

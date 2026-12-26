@@ -13,6 +13,10 @@ The layouts were converted to the Funcboard format and modified.
 This product includes icons from Material Symbols (Google), licensed under the
 Apache License 2.0.
 
+The Android app includes Mozilla's list of certificate authorities, unmodified, as
+published by curl (https://curl.se/docs/caextract.html), licensed under the Mozilla
+Public License 2.0 (https://mozilla.org/MPL/2.0/).
+
 The keyboard, its layouts and its icons come from Funcboard
 (https://github.com/boolgasoft/funcboard-android-keyboard-library), licensed under the
 Apache License 2.0.

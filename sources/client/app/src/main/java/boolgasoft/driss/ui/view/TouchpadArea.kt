@@ -171,6 +171,19 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        val lHandled = handleTouch(event)
+        val lAction = event.actionMasked
+        if (mWheelTurned && (lAction == MotionEvent.ACTION_UP || lAction == MotionEvent.ACTION_CANCEL)) {
+            mWheelTurned = false
+            fireTouchpadEvent(TouchpadEvent.STATE_WHEEL_END)
+        }
+        return lHandled
+    }
+
+    /** The wheel has turned since the first finger landed. */
+    private var mWheelTurned = false
+
+    private fun handleTouch(event: MotionEvent): Boolean {
         val lDetector = mGestureDetector ?: object : TouchpadGestureDetector() {
             override fun onMove(event: MotionEvent) {
                 if (mIsMouseWheel) {
@@ -338,6 +351,7 @@ class TouchpadArea @JvmOverloads constructor(context: Context, attrs: AttributeS
             lStep = (-lStep).toByte()
         }
 
+        mWheelTurned = true
         fireTouchpadEvent(TouchpadEvent.STATE_VERTICAL_WHEEL, wheelAmount = lStep)
 
         mPrevWheelY = y
