@@ -46,6 +46,7 @@
     <string name="text_layouts">Clavier</string>
     <string name="text_my_layouts">Mes dispositions</string>
     <string name="text_my_layouts_summary">Les dispositions que vous utilisez, par ordre de préférence. Quand l\'ordinateur distant change de langue de saisie, la première qu\'il sait gérer est proposée dans cet appareil.</string>
+    <string name="text_dotted_circle">Cercle pointillé (%1$s)</string>
     <string name="text_layout_auto_switch">Suivre l\'ordinateur distant</string>
     <string name="text_layout_auto_switch_summary">Quand l\'ordinateur distant change de langue de saisie, passer à la première de mes dispositions qu\'il sait gérer, sans demander.</string>
     <string name="text_move_up">Monter</string>

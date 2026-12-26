@@ -47,6 +47,7 @@
     <string name="text_layouts">لوحة المفاتيح</string>
     <string name="text_my_layouts">تخطيطاتي</string>
     <string name="text_my_layouts_summary">التخطيطات التي تستخدمها، حسب ترتيب التفضيل. عندما يغيّر الحاسوب البعيد لغة الإدخال، يُقترح على هذا الجهاز أول تخطيط يدعمه.</string>
+    <string name="text_dotted_circle">دائرة منقّطة (%1$s)</string>
     <string name="text_layout_auto_switch">اتّباع الحاسوب البعيد</string>
     <string name="text_layout_auto_switch_summary">عندما يغيّر الحاسوب البعيد لغة الإدخال، التبديل دون سؤال إلى أول تخطيط من تخطيطاتي يدعمه.</string>
     <string name="text_move_up">نقل لأعلى</string>

@@ -120,6 +120,23 @@ class LayoutAdviceTest {
     }
 
     @Test
+    fun theDottedCircleIsKeptByLayout() {
+        val lMine = MyLayouts(MapStore()) { "layout-azerty-fr" }
+        lMine.add("layout-thai-th")
+        assertEquals(true, lMine.hasDottedCircle("layout-thai-th"))
+        lMine.setDottedCircle("layout-thai-th", false)
+        lMine.setDottedCircle("layout-thai-th", false)
+        lMine.setDottedCircle("layout-hindi-hi", false)
+        lMine.setDottedCircle("layout-hindi-hi", true)
+        // out of the list and back, it is as it was
+        lMine.remove("layout-thai-th")
+        lMine.add("layout-thai-th")
+        assertEquals(false, lMine.hasDottedCircle("layout-thai-th"))
+        assertEquals(true, lMine.hasDottedCircle("layout-hindi-hi"))
+        assertEquals(listOf("layout-azerty-fr", "layout-thai-th"), lMine.get())
+    }
+
+    @Test
     fun myLayouts() {
         val lStore = MapStore()
         var lAsked = 0

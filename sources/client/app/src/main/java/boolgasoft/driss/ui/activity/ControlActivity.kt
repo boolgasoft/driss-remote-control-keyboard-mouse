@@ -347,7 +347,8 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
             }) { AndroidLayouts.catalog(this@ControlActivity) }
 
             // the same window as from the settings
-            MyLayoutsWindow.show(this@ControlActivity, lEntries, mLayoutId) { chooseLayout(it) }
+            MyLayoutsWindow.show(this@ControlActivity, lEntries, mLayoutId,
+                onDottedCircle = { applyDottedCircle() }) { chooseLayout(it) }
         }
     }
 
@@ -423,6 +424,13 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
         // The words of special keys (Suppr, Entf...) follow the letters layout, also on
         // its symbols panel and on the special panel, which have no language of their own.
         mKeyboard.show(def, mLayoutDef?.language)
+        applyDottedCircle()
+    }
+
+    /** The user's choice for the layout shown, its symbols panel included. */
+    private fun applyDottedCircle() {
+        val lId = mLayoutId ?: return
+        mKeyboard.dottedCircle = AndroidLayouts.myLayouts(lId).hasDottedCircle(lId)
     }
 
     /** The symbols panel of the layout's locale, or null. */
@@ -443,6 +451,7 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
         mRightLockableButton.reloadPreferences()
         mKeyboard.settings = DrissSettings.keyboardSettings(App.getPreferences())
         mKeyVibrationMs.intValue = DrissSettings.keyboardVibrationMs(App.getPreferences())
+        applyDottedCircle()
         // a layout chosen in the settings; while a load runs, what is shown is not settled
         val lWanted = wantedLayout()
         if (lWanted != LayoutCatalog.SYSTEM && lWanted != mLayoutId && !mLoadLock.isLocked) {

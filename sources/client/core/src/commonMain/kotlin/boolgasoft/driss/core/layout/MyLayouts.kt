@@ -71,6 +71,18 @@ class MyLayouts(private val store: SettingStore, private val defaultLayout: () -
         }
     }
 
+    /** Combining marks are shown on a dotted circle, unless the user unchecked it for this layout. */
+    fun hasDottedCircle(id: String): Boolean = id !in withoutCircle()
+
+    /** Kept when the layout leaves the list: it comes back as it was. */
+    fun setDottedCircle(id: String, shown: Boolean) {
+        val lIds = withoutCircle() - id
+        store.putString(PREF_NO_CIRCLE, (if (shown) lIds else lIds + id).joinToString(","))
+    }
+
+    private fun withoutCircle(): List<String> =
+        store.getString(PREF_NO_CIRCLE, "").split(",").filter { it.isNotEmpty() }
+
     private fun save(ids: List<String>) {
         store.putString(PREF, ids.joinToString(","))
     }
@@ -78,5 +90,8 @@ class MyLayouts(private val store: SettingStore, private val defaultLayout: () -
     companion object {
         /** Setting: the layout ids, in order, separated by commas. */
         const val PREF = "my_layouts"
+
+        /** Setting: the ids of the layouts whose marks are shown without their dotted circle. */
+        const val PREF_NO_CIRCLE = "layouts_without_dotted_circle"
     }
 }

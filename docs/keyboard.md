@@ -60,6 +60,10 @@ list (more than a hundred layouts, by language).
 The layouts you use stay at the top of that list, in your order of preference: set it in
 **Settings > Keyboard > My layouts** (move up, move down, remove).
 
+In Thai, Hindi, Arabic and other scripts, some signs are written above, below or beside a letter: their
+keys show them on a **dotted circle**, which stands for that letter and is never typed. To see the
+signs alone, choose the layout, open **My layouts** again and uncheck **Dotted circle** under its name.
+
 **When the computer changes its input language**, the phone notices it:
 
 - a banner above the touchpad offers the first of your layouts the computer can handle:

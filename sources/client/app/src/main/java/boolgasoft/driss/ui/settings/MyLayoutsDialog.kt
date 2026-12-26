@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,11 +38,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import boolgasoft.funcboard.LayoutCatalog
+import boolgasoft.driss.App
 import boolgasoft.driss.R
+import boolgasoft.driss.core.layout.MyLayouts
 import boolgasoft.driss.ui.keyboard.AndroidLayouts
+import boolgasoft.driss.ui.keyboard.tryLoading
 
 /** A layout chosen in "My layouts" or in the whole catalog. */
 fun interface OnLayoutChosen {
@@ -52,16 +57,29 @@ fun interface OnLayoutChosen {
  * "My layouts": the same window from the settings and from the main window's
  * menu. A name chooses the layout; the arrows and the cross put the list in order;
  * "Others..." checks which ones are in it. When the layout shown leaves the list, the
- * first one takes its place.
+ * first one takes its place. Under the layout shown, when it has combining marks (Thai,
+ * Hindi...), a box shows or hides their dotted circle; under that one only, so that the box is not
+ * taken for the choice of a layout.
+ *
+ * @param onDottedCircle that box was touched
  */
 @Composable
 fun MyLayoutsDialog(catalog: List<LayoutCatalog.Entry>, current: String?, onChoose: (String) -> Unit,
-                    onDismiss: () -> Unit) {
+                    onDismiss: () -> Unit, onDottedCircle: () -> Unit = {}) {
     val lMine = remember { AndroidLayouts.myLayouts(AndroidLayouts.deviceLayout(catalog)) }
     var lIds by remember { mutableStateOf(lMine.get().toList()) }
     var lCatalogShown by remember { mutableStateOf(false) }
     var lShown by remember { mutableStateOf(current) }
     val lLabels = remember(catalog) { catalog.associate { it.id to (it.label ?: it.id) } }
+
+    // a mark of the layout shown, on its circle, if it has some; read once the window is open
+    var lMark by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(lShown) {
+        lMark = null
+        lMark = lShown?.let { lId ->
+            tryLoading({ App.debug(it); null }) { AndroidLayouts.load(lId, null).circledMark() }
+        }
+    }
 
     /** Reads the list back; the layout shown left it: the first one takes its place. */
     fun reload() {
@@ -99,6 +117,9 @@ fun MyLayoutsDialog(catalog: List<LayoutCatalog.Entry>, current: String?, onChoo
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 lIds.forEachIndexed { lIdx, lId ->
+                    if (lIdx > 0) {
+                        HorizontalDivider()
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // a check before the layout shown, in place of a radio button that
                         // would take the room of the name; the same room left empty before
@@ -129,6 +150,9 @@ fun MyLayoutsDialog(catalog: List<LayoutCatalog.Entry>, current: String?, onChoo
                             Icon(Icons.Filled.Close, stringResource(R.string.text_remove))
                         }
                     }
+                    if (lId == lShown) {
+                        lMark?.let { DottedCircleChoice(lMine, lId, it, onDottedCircle) }
+                    }
                 }
             }
         },
@@ -141,6 +165,27 @@ fun MyLayoutsDialog(catalog: List<LayoutCatalog.Entry>, current: String?, onChoo
             }
         },
     )
+}
+
+/** Under the name of the layout shown: its combining marks on a dotted circle, or alone. */
+@Composable
+private fun DottedCircleChoice(mine: MyLayouts, id: String, mark: String, onChange: () -> Unit) {
+    var lShown by remember(id) { mutableStateOf(mine.hasDottedCircle(id)) }
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .toggleable(value = lShown, role = Role.Checkbox, onValueChange = {
+                mine.setDottedCircle(id, it)
+                lShown = it
+                onChange()
+            })
+            // under the name, past the check of the layout shown
+            .padding(start = 32.dp, top = 4.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = lShown, onCheckedChange = null)
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(stringResource(R.string.text_dotted_circle, mark), style = MaterialTheme.typography.bodyMedium)
+    }
 }
 
 /**
@@ -216,14 +261,15 @@ object MyLayoutsWindow {
 
     @JvmStatic
     fun show(activity: ComponentActivity, catalog: List<LayoutCatalog.Entry>, current: String?,
-             onChosen: OnLayoutChosen) {
+             onDottedCircle: () -> Unit, onChosen: OnLayoutChosen) {
         val lRoot = activity.findViewById<ViewGroup>(android.R.id.content)
         val lView = ComposeView(activity)
         lView.setContent {
             DrissTheme {
                 MyLayoutsDialog(catalog, current, onChoose = { onChosen.onLayoutChosen(it) },
                     // not while the click is being handled
-                    onDismiss = { lRoot.post { lRoot.removeView(lView) } })
+                    onDismiss = { lRoot.post { lRoot.removeView(lView) } },
+                    onDottedCircle = onDottedCircle)
             }
         }
         lRoot.addView(lView)

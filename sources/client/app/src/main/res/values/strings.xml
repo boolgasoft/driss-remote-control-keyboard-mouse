@@ -55,6 +55,7 @@
     <string name="text_layouts">Keyboard</string>
     <string name="text_my_layouts">My layouts</string>
     <string name="text_my_layouts_summary">The layouts you use, in order of preference. When the remote computer changes input language, the first one it can handle is offered on this device.</string>
+    <string name="text_dotted_circle">Dotted circle (%1$s)</string>
     <string name="text_layout_auto_switch">Follow the remote computer</string>
     <string name="text_layout_auto_switch_summary">When the remote computer changes input language, switch to the first of my layouts it can handle, without asking.</string>
     <string name="text_move_up">Move up</string>
