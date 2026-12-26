@@ -23,8 +23,10 @@ keys in a row (F5, then F5 again; or Shift, then an arrow several times).
 ![The variants of e, in the French AZERTY layout](images/keyboard-variants.png)
 
 - **A letter or a digit**: its **variants** (accents, related characters) in a popup above it;
-  tap the one you want. The small sign in the top right corner of the key is one of them;
-  `…` means the key has variants without a sign.
+  tap the one you want. The small sign in the top right corner of the key is the first of them.
+  The signs show as many different characters as possible: in the French layout, 2 and q both give
+  `@`; q, which gives nothing else, shows it, and 2 shows `~`. They follow what the computer can
+  type.
 - **Tab**: **Esc** (written in its corner): on a physical keyboard, Esc is just above Tab.
 - **Space**: switches the computer's input method, when it has two modes (Korean: hangul or
   Latin). The corner of the space bar then shows the mode it switches to.

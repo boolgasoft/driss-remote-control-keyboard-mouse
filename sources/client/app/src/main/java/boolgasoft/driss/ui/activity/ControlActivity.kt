@@ -178,7 +178,7 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
             Funcboard(mKeyboard, letters = lSkin.letters, functions = lSkin.functions,
                 popup = lSkin.popup, cornerRadius = lSkin.cornerRadius,
                 keySpacing = lSkin.keySpacing, onVibrate = { App.vibrateKey(it) },
-                keyVibrationMs = mKeyVibrationMs.intValue, letterShift = LETTER_SHIFT)
+                keyVibrationMs = mKeyVibrationMs.intValue)
         }
         holdFirstDraw()
         setupDrissKeyboard()
@@ -422,7 +422,7 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
         mShownDef = def
         // The words of special keys (Suppr, Entf...) follow the letters layout, also on
         // its symbols panel and on the special panel, which have no language of their own.
-        mKeyboard.show(def, mLayoutDef?.language, listOf(mLayoutDef, mSymbolsDef, mPanelDef))
+        mKeyboard.show(def, mLayoutDef?.language)
     }
 
     /** The symbols panel of the layout's locale, or null. */
@@ -836,9 +836,6 @@ class ControlActivity : DrissActivity(), ICommandReceiver, OnTouchpadEventListen
         const val ADD_PHONE_MENU_ITEM_ID = 6
 
         const val PREF_KEYBOARD_LAYOUT = DrissSettings.KEYBOARD_LAYOUT
-
-        /** The keys' characters below the middle, for the sign in the corner to have more room. */
-        const val LETTER_SHIFT = 0.08f
 
         /** Between two signs of life while a mouse button is locked; the server waits for three. */
         const val HELD_SIGN_MS = 3_000L
