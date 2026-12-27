@@ -38,7 +38,7 @@ they do what a Bluetooth keyboard cannot:
 ## Features
 
 - **A desktop keyboard**: modifiers, F keys, arrows, Esc, combinations such as Ctrl + Alt + T.
-- **103 keyboard layouts in 72 languages** (see below).
+- **103 keyboard layouts in 73 languages** (see below).
 - **It follows the computer**: when the computer switches its input language, the phone switches
   its keyboard too; from the phone, you can switch the computer's input method (Korean: hangul or
   Latin).
@@ -49,7 +49,7 @@ they do what a Bluetooth keyboard cannot:
 
 ## Languages and scripts
 
-**103 keyboard layouts in 72 languages**: the Latin, Cyrillic, Greek, Armenian and Georgian
+**103 keyboard layouts in 73 languages**: the Latin, Cyrillic, Greek, Armenian and Georgian
 scripts; the **right-to-left** scripts (Arabic, Persian, Urdu, Kurdish, Hebrew); the **scripts of
 India** (Devanagari, Bengali, Gujarati, Tamil, Telugu, Kannada, Malayalam); Thai, Lao, Khmer,
 and Korean (hangul).
@@ -63,7 +63,7 @@ and Korean (hangul).
   left.
 
 <details>
-<summary>The 72 languages</summary>
+<summary>The 73 languages</summary>
 
 Afrikaans, Albanian, Arabic, Armenian, Azerbaijani, Basque, Belarusian, Bengali, Bulgarian,
 Catalan, Central Kurdish (Sorani), Church Slavonic, Croatian, Czech, Danish, Dutch, English,
@@ -72,7 +72,7 @@ Hebrew, Hindi, Hungarian, Icelandic, Indonesian, Italian, Kannada, Kazakh, Khmer
 Kyrgyz, Lao, Latvian, Lithuanian, Macedonian, Malay, Malayalam, Marathi, Mongolian, Nepali,
 Norwegian Bokmål, Persian, Polish, Portuguese, Romanian, Russian, Sakha (Yakut), Serbian,
 Slovak, Slovenian, Spanish, Swahili, Swedish, Tagalog, Tajik, Talysh, Tamil, Telugu, Thai,
-Turkish, Ukrainian, Urdu, Uzbek, Vietnamese, Zulu.
+Turkish, Ukrainian, Urdu, Uzbek, Vietnamese, Welsh, Zulu.
 
 Some have several layouts: French (AZERTY, BÉPO, Ergo-L, Canadian and Swiss QWERTY/QWERTZ),
 English (US, UK, India, and Shavian), Bengali, Hindi, Nepali, Serbian, Turkish…

@@ -15,7 +15,8 @@ Only the latest release is supported: fixes go into the next one.
 
 ## Known limitations, not vulnerabilities
 
-These are documented in the README and are not bugs:
+These are documented in [Security](docs/security.md) and
+[Troubleshooting](docs/troubleshooting.md), and are not bugs:
 
 - on Windows and Linux, the computer's key and the list of paired devices are **common to every
   account** of the computer: any local account can read the key and change the list;

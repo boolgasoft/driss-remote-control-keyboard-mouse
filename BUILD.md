@@ -119,7 +119,7 @@ supports (Raspberry Pi included).
 The result is in `sources/server/build/dist/`:
 
 - `driss.jar`: the server, the shared protocol included;
-- `lib/`: the libraries it uses (JNA, the Kotlin standard library). The jar's manifest finds
+- `lib/`: the libraries it uses (JNA, FlatLaf, Bouncy Castle, the Kotlin standard library). The jar's manifest finds
   them through a relative `Class-Path`: **keep `lib/` next to `driss.jar`** when copying.
 
 The server is compiled with `release 17`, whatever the JDK: it runs on **Java 17 or later**,

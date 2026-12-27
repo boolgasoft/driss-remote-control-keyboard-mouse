@@ -22,7 +22,7 @@ paired with the computer by a code shown on its screen, in place of the password
   mouse, for what the server cannot reach (the login screen, administrator windows, UAC,
   Ctrl + Alt + Del), then back to Wi-Fi. The server gives the phone the computer's layout
   beforehand.
-- **Pairing by QR code**, and finding the computer on the local network: no address to type.
+- **Finding the computer on the local network**: no address to type.
 - **Custom keyboards** to drive an application by its shortcuts (a media center, an editor),
   shared as files.
 - **Multimedia keys**, and the phone's volume buttons.
