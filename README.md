@@ -19,7 +19,7 @@ under the TV) and for those who type in two scripts on the same computer.
   <img src="docs/images/app-function-keys.png" width="180" alt="The app in the Aurora Lite theme, with the function keys">
 </p>
 
-First public release; in daily use since 2024. Maintained on spare time: issues and pull requests are read, but answers may take a while.
+In daily use since 2024. Maintained on spare time: issues and pull requests are read, but answers may take a while.
 
 ## How it works
 
@@ -32,7 +32,8 @@ they do what a Bluetooth keyboard cannot:
   DRISS server types the *characters* you type on the phone, whatever the computer's layout.
 - **The phone follows the computer.** The server reads the computer's input language and tells
   the phone, which offers the matching keyboard.
-- **Over Wi-Fi, without pairing.** One phone for all your computers, from anywhere in the room.
+- **Over Wi-Fi, encrypted.** One phone for all your computers, from anywhere in the room; each is
+  paired once, with a code it shows.
 
 ## Features
 
@@ -41,7 +42,8 @@ they do what a Bluetooth keyboard cannot:
 - **It follows the computer**: when the computer switches its input language, the phone switches
   its keyboard too; from the phone, you can switch the computer's input method (Korean: hangul or
   Latin).
-- **A touchpad**: move, click, drag, scroll; the mouse buttons can be locked down.
+- **A touchpad**: move, click, drag, scroll, with one or two fingers; the mouse buttons can be
+  locked down; Ctrl + click and Ctrl + wheel.
 - **Cross-platform**: a Java server for Windows, Linux and macOS (PC, Mac, Raspberry Pi), an
   Android app on the phone.
 
@@ -100,7 +102,7 @@ shown on its screen, can drive it. See [Security](docs/security.md).
 | Windows | 10, 11 (64-bit) |
 | Linux | Debian 12 (GNOME, X11 and Wayland; LXDE); Raspberry Pi OS (LXDE, X11) |
 | macOS | 14 |
-| Android | 9, 10, 11 (LineageOS 18.1, tablet), 17 (emulator); the app runs on 6.0 and later |
+| Android | 9, 10, 11 (LineageOS 18.1, tablet), 6 and 17 (emulator); the app runs on 6.0 and later |
 
 ## Limitations
 

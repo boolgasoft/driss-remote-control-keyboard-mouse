@@ -26,8 +26,8 @@ what is wrong.
 
 ## No icon
 
-- **GNOME** has no notification area: the server runs without an icon. Open its window from the
-  app: **menu ⋮ > Bring server to front**.
+- **GNOME** has no notification area: the server runs without an icon. To open its window,
+  open DRISS again from the applications' menu, or use the app: **menu ⋮ > Bring server to front**.
 - **Windows** may hide it behind the **^** arrow of the notification area.
 
 ## The app cannot connect

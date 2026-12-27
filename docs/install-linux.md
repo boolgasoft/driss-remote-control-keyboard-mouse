@@ -19,8 +19,8 @@ sudo sh DRISS-server-<version>-linux-<arch>.run
 ```
 
 It asks one question: start DRISS each time you log in. Then it starts DRISS in your session,
-and shows its window, which has the address to type in the app,
-from a terminal of the session as from `ssh`. When it has just given you access to
+whether you run it from a terminal of the session or through `ssh`, and shows its window, with the
+address to type in the app. When it has just given you access to
 `/dev/uinput`, DRISS has it at once, started by the installer, from the menu or with the
 session; your other programs, after the computer restarts (logging out is not enough while
 another session of yours stays open, an `ssh` one for instance).
@@ -43,7 +43,6 @@ No Java to install: DRISS brings its own.
 - **The start with your session**, if you answered yes: `~/.config/autostart/driss.desktop`,
   which every desktop follows (GNOME, LXDE, XFCE…), so DRISS starts whichever you pick at login.
   It starts then without its window (`--hidden`); opened from the applications' menu, it shows it.
-  It replaces the start of a server installed from the zip.
   The start of a server installed earlier from the zip is replaced.
 - **The updates in one tap** (below): a folder `/var/lib/driss` and a systemd service,
   `driss-update`.
@@ -84,8 +83,9 @@ type, nor become root. ydotool, Steam Input or input-remapper ask for the same a
 server opens that to the network, to the devices paired with it only (see
 [Security](security.md)).
 
-**GNOME has no notification area**: the server then runs without an icon. Its window opens from
-the app, once connected (menu ⋮ > Bring server to front).
+**GNOME has no notification area**: the server then runs without an icon. To open its
+window, open DRISS again from the applications' menu, or use the app, once connected
+(menu ⋮ > Bring server to front).
 
 ## Without the installer
 
@@ -187,8 +187,9 @@ java -jar ~/driss/driss.jar
 Its window shows the address to type in the app. Closing that window stops the server; its icon,
 in the notification area of the panel, opens it again (a double click).
 
-**GNOME has no notification area**: the server then runs without an icon. Its window opens from
-the app, once connected (menu ⋮ > Bring server to front).
+**GNOME has no notification area**: the server then runs without an icon. To open its
+window, run the same command again, or use the app, once connected (menu ⋮ > Bring server to
+front).
 
 ### 5. Start it with the session
 

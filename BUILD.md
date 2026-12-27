@@ -145,7 +145,7 @@ which its window shows (**Log**), and which is written to `<temp>/driss-<user>/d
 
 The server types and moves the mouse through `/dev/uinput`, which only root can open by default.
 Without access, it types nothing and its log says so. A udev rule and a group of its own, then
-restart the session:
+restart the computer:
 
 ```bash
 echo uinput | sudo tee /etc/modules-load.d/uinput.conf

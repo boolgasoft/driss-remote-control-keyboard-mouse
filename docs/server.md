@@ -1,8 +1,8 @@
 # The server
 
 The server runs on the computer you drive, in the notification area (the menu bar on macOS). A
-**double click on its icon** opens its window; under GNOME, which has no notification area, the
-window opens from the app (**menu ⋮ > Bring server to front**).
+**double click on its icon** opens its window; under GNOME, which has no notification area,
+open DRISS again from the applications' menu, or use the app (**menu ⋮ > Bring server to front**).
 
 **Closing the window stops the server** (it asks first). Opened by hand, just installed or just
 updated, the server shows its window; started with the session, it does not. Opening DRISS again
