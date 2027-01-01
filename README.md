@@ -19,6 +19,8 @@ under the TV) and for those who type in two scripts on the same computer.
   <img src="docs/images/app-function-keys.png" width="180" alt="The app in the Aurora Lite theme, with the function keys">
 </p>
 
+**Free and open source** (Apache 2.0): no ads, no subscription, every key included.
+
 In daily use since 2024. Maintained on spare time: issues and pull requests are read, but answers may take a while.
 
 ## How it works
@@ -46,6 +48,8 @@ they do what a Bluetooth keyboard cannot:
   locked down; Ctrl + click and Ctrl + wheel.
 - **Cross-platform**: a Java server for Windows, Linux and macOS (PC, Mac, Raspberry Pi), an
   Android app on the phone.
+- **Linux, X11 and Wayland**: the server types through the kernel (`uinput`), with no X11
+  workaround.
 
 ## Languages and scripts
 
