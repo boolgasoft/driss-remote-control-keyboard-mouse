@@ -11,6 +11,20 @@ keyboard (Ctrl, Alt, the F keys, the arrows, Esc) and a touchpad, in the scripts
 included. Made for computers without a keyboard (a Kodi media center, an HTPC, a Raspberry Pi
 under the TV) and for those who type in two scripts on the same computer.
 
+## Download
+
+DRISS 2.5, free. You need **two things**: the app on the phone, and the server on the computer.
+
+| For | Download | Then |
+|---|---|---|
+| **Android** phone or tablet (6.0 or later) | [**The app** (.apk)](https://github.com/boolgasoft/driss-remote-control-keyboard-mouse/releases/download/2.5/driss-2.5.apk) | [Install the app](docs/app.md) |
+| **Windows** 10 or 11, 64-bit | [**Server for Windows** (.exe)](https://github.com/boolgasoft/driss-remote-control-keyboard-mouse/releases/download/2.5/DRISS-server-2.5-setup-win64.exe) | [Install on Windows](docs/install-windows.md) |
+| **Mac** | [**Server for Mac, Apple chip** (.zip)](https://github.com/boolgasoft/driss-remote-control-keyboard-mouse/releases/download/2.5/DRISS-server-2.5-macos-arm64.zip)<br>[**Server for Mac, Intel** (.zip)](https://github.com/boolgasoft/driss-remote-control-keyboard-mouse/releases/download/2.5/DRISS-server-2.5-macos-x64.zip) | [Install on macOS](docs/install-macos.md) |
+| **Linux** PC, 64-bit | [**Server for Linux PC** (.run)](https://github.com/boolgasoft/driss-remote-control-keyboard-mouse/releases/download/2.5/DRISS-server-2.5-linux-x64.run) | [Install on Linux](docs/install-linux.md) |
+| **Raspberry Pi** 3, 4 or 5, 64-bit system | [**Server for Raspberry Pi** (.run)](https://github.com/boolgasoft/driss-remote-control-keyboard-mouse/releases/download/2.5/DRISS-server-2.5-linux-arm64.run) | [Install on Linux](docs/install-linux.md) |
+
+Another system (32-bit Raspberry Pi), or another version: [all the files](https://github.com/boolgasoft/driss-remote-control-keyboard-mouse/releases).
+
 <p align="center">
   <img src="docs/images/app-korean.png" width="180" alt="The app in the Graphite theme, with the Korean keyboard">
   &nbsp;
@@ -84,8 +98,7 @@ English (US, UK, India, and Shavian), Bengali, Hindi, Nepali, Serbian, Turkish�
 
 ## Getting started
 
-Download the server and the app **from the same release**, on the
-[Releases](https://github.com/boolgasoft/driss-remote-control-keyboard-mouse/releases) page, then:
+[Download](#download) the server and the app, **of the same version**, then:
 
 1. install the server on the computer: [Windows](docs/install-windows.md) ·
    [Linux](docs/install-linux.md) · [macOS](docs/install-macos.md);
